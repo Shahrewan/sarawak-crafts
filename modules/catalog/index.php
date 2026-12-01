@@ -4,62 +4,39 @@ $page_title = "Home";
 $module_css = "catalog.css";
 $module_js = "catalog.js";
 
+require_once __DIR__ . "/../../config/db.php";
 require_once __DIR__ . "/../../includes/header.php";
 
-
-// Sample categories
-$categories = [
-    [
-        "category_name" => "Pua Kumbu",
-        "icon" => "bi-grid-3x3-gap"
-    ],
-    [
-        "category_name" => "Beadwork",
-        "icon" => "bi-gem"
-    ],
-    [
-        "category_name" => "Wood Carvings",
-        "icon" => "bi-tree"
-    ],
-    [
-        "category_name" => "Pottery",
-        "icon" => "bi-cup-hot"
-    ]
+// Map Bootstrap icons to category names (fallback icon if a new category is added)
+$category_icons = [
+    "Pua Kumbu" => "bi-grid-3x3-gap",
+    "Beadwork" => "bi-gem",
+    "Wood Carvings" => "bi-tree",
+    "Pottery" => "bi-cup-hot"
 ];
 
+// Fetch categories from database
+$cat_stmt = $pdo->prepare("
+    SELECT category_id, category_name
+    FROM categories
+    ORDER BY category_name ASC
+");
+$cat_stmt->execute();
+$categories = $cat_stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Sample products
-$products = [
-    [
-        "product_id" => 1,
-        "product_name" => "Traditional Pua Kumbu",
-        "category_name" => "Pua Kumbu",
-        "price" => 120.00
-    ],
-    [
-        "product_id" => 2,
-        "product_name" => "Handmade Beaded Necklace",
-        "category_name" => "Beadwork",
-        "price" => 45.00
-    ],
-    [
-        "product_id" => 3,
-        "product_name" => "Hornbill Wood Carving",
-        "category_name" => "Wood Carvings",
-        "price" => 85.00
-    ],
-    [
-        "product_id" => 4,
-        "product_name" => "Traditional Ceramic Vase",
-        "category_name" => "Pottery",
-        "price" => 65.00
-    ]
-];
+// Fetch products with their category name from database
+$prod_stmt = $pdo->prepare("
+    SELECT p.product_id, p.product_name, p.price, p.stock_quantity, p.image_path, p.is_available, c.category_name
+    FROM products p
+    JOIN categories c ON p.category_id = c.category_id
+    ORDER BY p.created_at DESC
+");
+$prod_stmt->execute();
+$products = $prod_stmt->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
 
 <main class="container catalog-home my-4">
-
 
     <!-- ==================== HERO SECTION ==================== -->
 
@@ -127,27 +104,23 @@ $products = [
         <div class="row g-3">
 
             <?php foreach ($categories as $category): ?>
+                <?php
+                    $icon = $category_icons[$category["category_name"]] ?? "bi-tag";
+                ?>
 
                 <div class="col-6 col-md-3">
 
-                    <button type="button" class="category-card w-100" aria-pressed="false"  
-                        data-category="<?php echo htmlspecialchars($category["category_name"] ); ?>"
-                    >
+                    <button type="button" class="category-card w-100" aria-pressed="false"
+                        data-category="<?php echo htmlspecialchars($category["category_name"]); ?>">
 
                         <div class="category-icon">
 
-                            <i class="bi <?php echo htmlspecialchars(
-                                $category["icon"]
-                            ); ?>"></i>
+                            <i class="bi <?php echo htmlspecialchars($icon); ?>"></i>
 
                         </div>
 
                         <h5>
-
-                            <?php echo htmlspecialchars(
-                                $category["category_name"]
-                            ); ?>
-
+                            <?php echo htmlspecialchars($category["category_name"]); ?>
                         </h5>
 
                     </button>
@@ -173,19 +146,15 @@ $products = [
                 Discover our collection of Sarawak-inspired crafts.
             </p>
 
-            <small class="text-muted">
-                Preview products and prices for development only.
-            </small>
-
         </div>
 
         <!-- Product Filter Toolbar -->
         <div class="catalog-toolbar">
 
             <p id="productCount"
-            class="mb-0 text-muted"
-            aria-live="polite">
-                Loading products...
+               class="mb-0 text-muted"
+               aria-live="polite">
+                <?php echo count($products); ?> products found
             </p>
 
             <button type="button"
@@ -195,62 +164,54 @@ $products = [
                 Show All Products
             </button>
         </div>
+        
 
         <div class="row g-4">
 
             <?php foreach ($products as $product): ?>
+                <?php
+                    $is_out_of_stock = ($product["stock_quantity"] <= 0 || !$product["is_available"]);
+                ?>
 
                 <div class="col-6 col-lg-3 product-item"
-                    data-name="<?php echo htmlspecialchars(
-                        $product["product_name"]
-                    ); ?>"
-                    data-category="<?php echo htmlspecialchars(
-                        $product["category_name"]
-                    ); ?>">
+                     data-name="<?php echo htmlspecialchars($product["product_name"]); ?>"
+                     data-category="<?php echo htmlspecialchars($product["category_name"]); ?>">
 
                     <article class="product-card">
 
-                        <!-- Temporary Product Image -->
-
+                        <!-- Product Image -->
                         <div class="product-image">
-
-                            <i class="bi bi-image"></i>
-
+                            <?php if (!empty($product["image_path"])): ?>
+                                <img src="<?php echo htmlspecialchars($product["image_path"]); ?>"
+                                     alt="<?php echo htmlspecialchars($product["product_name"]); ?>"
+                                     class="img-fluid w-100 h-100 object-fit-cover">
+                            <?php else: ?>
+                                <i class="bi bi-image"></i>
+                            <?php endif; ?>
                         </div>
 
                         <div class="product-info">
 
                             <span class="product-category">
-
-                                <?php echo htmlspecialchars(
-                                    $product["category_name"]
-                                ); ?>
-
+                                <?php echo htmlspecialchars($product["category_name"]); ?>
                             </span>
 
                             <h3 class="product-name">
-
-                                <?php echo htmlspecialchars(
-                                    $product["product_name"]
-                                ); ?>
-
+                                <?php echo htmlspecialchars($product["product_name"]); ?>
                             </h3>
 
                             <p class="product-price">
-
-                                RM <?php echo number_format(
-                                    $product["price"], 2
-                                ); ?>
-
+                                RM <?php echo number_format((float)$product["price"], 2); ?>
                             </p>
 
-                            <button type="button"
-                                    class="btn btn-brand w-100"
-                                    disabled>
+                            <?php if ($is_out_of_stock): ?>
+                                <span class="badge bg-secondary mb-2">Out of Stock</span>
+                            <?php endif; ?>
 
+                            <a href="modules/catalog/product_detail.php?product_id=<?php echo (int)$product["product_id"]; ?>"
+                               class="btn btn-brand w-100">
                                 View Product
-
-                            </button>
+                            </a>
 
                         </div>
 
@@ -259,12 +220,11 @@ $products = [
                 </div>
 
             <?php endforeach; ?>
-            
 
         </div>
-        
+
         <!-- No Products Found -->
-        <div id="emptyState" class="catalog-empty d-none">
+        <div id="emptyState" class="catalog-empty mt-4 d-none">
 
             <i class="bi bi-search"></i>
 
@@ -292,24 +252,18 @@ $products = [
         </h2>
 
         <p class="about-description">
-
             SarawakMart is a proposed online marketplace
             dedicated to showcasing the richness of Sarawak's
             cultural heritage and locally produced goods.
-
             Our goal is to connect local craftsmanship with
             customers beyond geographical boundaries.
-
         </p>
 
         <p class="about-tagline">
-
             Local Products, Global Opportunities.
-
         </p>
 
     </section>
-
 
 </main>
 
