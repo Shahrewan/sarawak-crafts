@@ -309,6 +309,7 @@ function buildPageUrl($target_page) {
                 Show All Products
             </a>
         </div>
+        
 
         <?php if (empty($products)): ?>
 
