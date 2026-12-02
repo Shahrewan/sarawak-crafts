@@ -1,0 +1,96 @@
+<?php
+
+require_once '../../config/db.php';
+
+$stmt = $pdo->query("SELECT * FROM products");
+$products = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+?>
+
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Shopping Cart</title>
+</head>
+<body>
+
+<h1>Products</h1>
+
+<?php foreach ($products as $product): ?>
+
+    <div>
+        <h3><?php echo $product['product_name']; ?></h3>
+        <p>RM <?php echo $product['price']; ?></p>
+        
+        <form method="POST" action="add.php">
+    
+            <input
+                type="hidden"
+                name="product_id"
+                value="<?php echo $product['product_id']; ?>"
+            >
+
+            <button type="submit">
+                Add To Cart
+            </button>
+
+        </form>
+
+        <hr>
+        
+    </div>
+
+<?php endforeach; ?>
+
+
+<h2>My Cart</h2>
+
+<?php
+
+$user_id = 2;
+
+$stmt = $pdo->prepare("
+    SELECT
+        cart_items.cart_item_id,
+        products.product_name,
+        products.price,
+        cart_items.quantity
+    FROM cart_items
+    JOIN carts
+        ON cart_items.cart_id = carts.cart_id
+    JOIN products
+        ON cart_items.product_id = products.product_id
+    WHERE carts.user_id = ?
+");
+
+$stmt->execute([$user_id]);
+
+$cart_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+?>
+
+<?php foreach($cart_items as $item): ?>
+
+<div>
+
+    <strong>
+        <?php echo $item['product_name']; ?>
+    </strong>
+
+    <br>
+
+    RM <?php echo $item['price']; ?>
+
+    <br>
+
+    Quantity:
+    <?php echo $item['quantity']; ?>
+
+</div>
+
+<hr>
+
+<?php endforeach; ?>
+
+</body>
+</html>
