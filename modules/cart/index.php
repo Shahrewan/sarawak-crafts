@@ -92,8 +92,33 @@ $total += $subtotal;
 
     <br>
 
-    Quantity:
-    <?php echo $item['quantity']; ?>
+    <form method="POST" action="update.php">
+
+        <input
+            type="hidden"
+            name="cart_item_id"
+            value="<?php echo $item['cart_item_id']; ?>"
+        >
+
+        <button
+            type="submit"
+            name="action"
+            value="decrease"
+        >
+            -
+        </button>
+
+        <?php echo $item['quantity']; ?>
+
+        <button
+            type="submit"
+            name="action"
+            value="increase"
+        >
+            +
+        </button>
+
+    </form>
 
     <br>
 
