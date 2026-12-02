@@ -152,5 +152,6 @@ Cart Total:
 RM <?php echo number_format($total, 2); ?>
 </h3>
 
+<script src="../../assets/js/cart.js"></script>
 </body>
 </html>
