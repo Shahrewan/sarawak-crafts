@@ -86,6 +86,22 @@ $cart_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
     Quantity:
     <?php echo $item['quantity']; ?>
 
+    <br></br>
+
+    <form method="POST" action="remove.php">
+
+    <input
+        type="hidden"
+        name="cart_item_id"
+        value="<?php echo $item['cart_item_id']; ?>"
+    >
+
+    <button type="submit">
+        Remove
+    </button>
+
+</form>
+
 </div>
 
 <hr>
