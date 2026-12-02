@@ -69,8 +69,17 @@ $cart_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 ?>
 
+<?php $total = 0; ?>
+
 <?php foreach($cart_items as $item): ?>
 
+<?php
+
+$subtotal = $item['price'] * $item['quantity'];
+$total += $subtotal;
+
+?>
+    
 <div>
 
     <strong>
@@ -85,6 +94,11 @@ $cart_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     Quantity:
     <?php echo $item['quantity']; ?>
+
+    <br>
+
+    Subtotal:
+    RM <?php echo number_format($subtotal, 2); ?>
 
     <br></br>
 
@@ -107,6 +121,11 @@ $cart_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
 <hr>
 
 <?php endforeach; ?>
+
+<h3>
+Cart Total:
+RM <?php echo number_format($total, 2); ?>
+</h3>
 
 </body>
 </html>
