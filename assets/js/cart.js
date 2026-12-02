@@ -2,8 +2,49 @@ document.addEventListener("DOMContentLoaded", function () {
 
     console.log("cart.js loaded");
 
-    const buttons = document.querySelectorAll("button");
+    const forms = document.querySelectorAll(".update-cart-form");
 
-    console.log(buttons.length);
+    forms.forEach(function(form) {
+
+        const buttons = form.querySelectorAll("button");
+
+        buttons.forEach(function(button) {
+
+            button.addEventListener("click", function(event) {
+
+                event.preventDefault();
+
+                const formData = new FormData();
+
+                formData.append(
+                    "cart_item_id",
+                    form.querySelector('[name="cart_item_id"]').value
+                );
+
+                formData.append(
+                    "action",
+                    button.value
+                );
+
+                fetch("update.php", {
+                    method: "POST",
+                    body: formData
+                })
+                .then(response => response.json())
+                .then(data => {
+
+                    console.log(data);
+
+                    if (data.success) {
+                        location.reload();
+                    }
+
+                });
+
+            });
+
+        });
+
+    });
 
 });

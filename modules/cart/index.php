@@ -92,7 +92,9 @@ $total += $subtotal;
 
     <br>
 
-    <form method="POST" action="update.php">
+    <form method="POST"
+      action="update.php"
+      class="update-cart-form">
 
         <input
             type="hidden"

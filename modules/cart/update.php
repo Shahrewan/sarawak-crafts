@@ -2,6 +2,21 @@
 
 require_once '../../config/db.php';
 
+if (
+    !isset($_POST['cart_item_id']) ||
+    !isset($_POST['action'])
+)
+{
+    header('Content-Type: application/json');
+
+    echo json_encode([
+        'success' => false,
+        'message' => 'Invalid request'
+    ]);
+
+    exit();
+}
+
 $cart_item_id = $_POST['cart_item_id'];
 $action = $_POST['action'];
 
@@ -49,6 +64,10 @@ if ($action === 'decrease')
     }
 }
 
-header("Location: index.php");
+header('Content-Type: application/json');
+
+echo json_encode([
+    'success' => true
+]);
 
 exit();
