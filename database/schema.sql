@@ -1,3 +1,11 @@
+
+CREATE DATABASE IF NOT EXISTS sarawak_crafts
+CHARACTER SET utf8mb4
+COLLATE utf8mb4_unicode_ci;
+
+USE sarawak_crafts;
+
+
 CREATE TABLE users (
     user_id INT AUTO_INCREMENT PRIMARY KEY,
     full_name VARCHAR(100) NOT NULL,
