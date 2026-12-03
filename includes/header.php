@@ -1,10 +1,10 @@
 <?php
+require_once __DIR__ . "/../modules/auth/auth.php";
+
 $website_name = "SarawakMart";
-$base_url = strpos(
-    $_SERVER["SCRIPT_NAME"],
-    "/sarawak-crafts/"
-) === 0 ? "/sarawak-crafts/" : "/";
+$base_url = auth_base_url();
 $page_title = $page_title ?? "Home";
+$account_user = auth_current_user();
 ?>
 
 <!DOCTYPE html>
@@ -115,10 +115,27 @@ $page_title = $page_title ?? "Home";
                 <!-- User and Cart -->
                 <div class="d-flex align-items-center gap-3">
 
-                    <button class="btn btn-outline-dark" disabled>
-                        <i class="bi bi-person"></i>
-                        Login
-                    </button>
+                    <div class="dropdown">
+                        <button class="btn btn-outline-dark dropdown-toggle text-nowrap" type="button"
+                                id="accountMenu" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-person" aria-hidden="true"></i>
+                            Account
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="accountMenu">
+                            <?php if ($account_user === null): ?>
+                                <li><a class="dropdown-item" href="<?= $base_url ?>modules/auth/login.php">Sign In</a></li>
+                                <li><a class="dropdown-item" href="<?= $base_url ?>modules/auth/register.php">Register</a></li>
+                            <?php else: ?>
+                                <li><a class="dropdown-item" href="<?= $base_url ?>modules/auth/profile.php">Profile</a></li>
+                                <li>
+                                    <form method="post" action="<?= $base_url ?>modules/auth/logout.php">
+                                        <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
+                                        <button class="dropdown-item" type="submit">Sign Out</button>
+                                    </form>
+                                </li>
+                            <?php endif; ?>
+                        </ul>
+                    </div>
 
                     <button class="btn btn-outline-dark" disabled>
                         <i class="bi bi-cart3"></i>
