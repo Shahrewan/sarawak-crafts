@@ -1,0 +1,73 @@
+<?php
+
+require_once '../../config/db.php';
+
+if (
+    !isset($_POST['cart_item_id']) ||
+    !isset($_POST['action'])
+)
+{
+    header('Content-Type: application/json');
+
+    echo json_encode([
+        'success' => false,
+        'message' => 'Invalid request'
+    ]);
+
+    exit();
+}
+
+$cart_item_id = $_POST['cart_item_id'];
+$action = $_POST['action'];
+
+if ($action === 'increase')
+{
+    $stmt = $pdo->prepare("
+        UPDATE cart_items
+        SET quantity = quantity + 1
+        WHERE cart_item_id = ?
+    ");
+
+    $stmt->execute([$cart_item_id]);
+}
+
+if ($action === 'decrease')
+{
+    $stmt = $pdo->prepare("
+        SELECT quantity
+        FROM cart_items
+        WHERE cart_item_id = ?
+    ");
+
+    $stmt->execute([$cart_item_id]);
+
+    $item = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($item['quantity'] > 1)
+    {
+        $stmt = $pdo->prepare("
+            UPDATE cart_items
+            SET quantity = quantity - 1
+            WHERE cart_item_id = ?
+        ");
+
+        $stmt->execute([$cart_item_id]);
+    }
+    else
+    {
+        $stmt = $pdo->prepare("
+            DELETE FROM cart_items
+            WHERE cart_item_id = ?
+        ");
+
+        $stmt->execute([$cart_item_id]);
+    }
+}
+
+header('Content-Type: application/json');
+
+echo json_encode([
+    'success' => true
+]);
+
+exit();
