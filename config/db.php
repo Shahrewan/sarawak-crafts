@@ -3,21 +3,15 @@
 // SarawakMart Database Connection
 // Supports local development and online hosting.
 
-// On localhost, use XAMPP defaults if the private config is missing or points at a hosted database.
+// Load private database configuration
 $configFile = __DIR__ . '/db.local.php';
-$exampleFile = __DIR__ . '/db.example.php';
-$config = is_file($configFile) ? require $configFile : null;
-$isLocalRequest = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1', '::ffff:127.0.0.1'], true)
-    && preg_match('/^(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]+)?$/iD', $_SERVER['HTTP_HOST'] ?? '');
 
-if ($isLocalRequest && !in_array($config['host'] ?? null, ['127.0.0.1', 'localhost', '::1'], true)) {
-    $config = is_file($exampleFile) ? require $exampleFile : null;
-}
-
-if (!is_array($config)) {
+if (!is_file($configFile)) {
     http_response_code(500);
     exit('Database configuration is missing.');
 }
+
+$config = require $configFile;
 
 // Database configuration
 $host = $config['host'];

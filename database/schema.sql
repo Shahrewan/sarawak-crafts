@@ -191,4 +191,4 @@ CREATE TABLE IF NOT EXISTS audit_logs (
         REFERENCES users(user_id)
 ) ENGINE=InnoDB
   DEFAULT CHARSET=utf8mb4
-  COLLATE=utf8mb4_unicode_ci;
+  COLLATE=utf8mb4_unicode_ci;SSS
