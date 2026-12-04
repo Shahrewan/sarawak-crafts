@@ -2,12 +2,23 @@
 
 require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/profile_validation.php';
+require_once __DIR__ . '/account_deletion.php';
 
 $is_post = auth_form_is_post();
 $user = auth_require_role('member', 'admin');
 $values = $user;
 $errors = [];
-if ($is_post) {
+$delete_error = null;
+if ($is_post && auth_post_string('action') === 'delete_account') {
+    $delete_error = auth_delete_account((int) $user['user_id'], auth_post_string('current_password'));
+    if ($delete_error === null) {
+        $_SESSION = [];
+        auth_regenerate_session();
+        $_SESSION['account_deleted'] = true;
+        auth_redirect('modules/auth/login.php');
+    }
+    http_response_code(422);
+} elseif ($is_post) {
     $values = auth_profile_input();
     $errors = auth_validate_profile($values);
 
@@ -58,6 +69,23 @@ require __DIR__ . '/../../includes/header.php';
                 <?php require __DIR__ . '/profile_fields.php'; ?>
                 <button class="btn btn-brand" type="submit">Save Profile</button>
             </form>
+            <details class="border rounded mt-4 p-3"<?= $delete_error !== null ? ' open' : '' ?>>
+                <summary class="fw-semibold text-danger">Delete account</summary>
+                <p class="mt-3">This permanently deletes your account and shopping cart.</p>
+                <?php if ($delete_error !== null): ?>
+                    <div class="alert alert-danger" role="alert"><?= auth_escape($delete_error) ?></div>
+                <?php endif; ?>
+                <form method="post" action="profile.php">
+                    <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
+                    <input type="hidden" name="action" value="delete_account">
+                    <div class="mb-3">
+                        <label class="form-label" for="current_password">Current password</label>
+                        <input class="form-control" type="password" id="current_password" name="current_password"
+                               autocomplete="current-password" maxlength="72" required>
+                    </div>
+                    <button class="btn btn-outline-danger" type="submit">Permanently Delete Account</button>
+                </form>
+            </details>
         </div>
     </div>
 </main>
