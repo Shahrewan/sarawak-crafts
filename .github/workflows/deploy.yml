@@ -17,6 +17,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy to InfinityFree
+    if: github.repository == 'kwsiewung/sarawak-crafts'
     runs-on: ubuntu-latest
 
     steps:
