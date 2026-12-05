@@ -58,7 +58,8 @@ if ($is_post) {
 }
 
 $registered = !empty($_SESSION['registration_complete']);
-unset($_SESSION['registration_complete']);
+$account_deleted = !empty($_SESSION['account_deleted']);
+unset($_SESSION['registration_complete'], $_SESSION['account_deleted']);
 $page_title = 'Sign In';
 require __DIR__ . '/../../includes/header.php';
 ?>
@@ -72,6 +73,9 @@ require __DIR__ . '/../../includes/header.php';
             <?php endif; ?>
             <?php if ($registered): ?>
                 <div class="alert alert-success" role="status">Account created. Sign in to continue.</div>
+            <?php endif; ?>
+            <?php if ($account_deleted): ?>
+                <div class="alert alert-success" role="status">Your account was deleted.</div>
             <?php endif; ?>
             <?php if ($error !== ''): ?>
                 <div class="alert alert-danger" role="alert"><?= auth_escape($error) ?></div>
