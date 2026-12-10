@@ -18,6 +18,7 @@ function cart_member_items(PDO $pdo, int $user_id): array
         JOIN products
             ON cart_items.product_id = products.product_id
         WHERE carts.user_id = ?
+        ORDER BY cart_items.cart_item_id
     ");
 
     $stmt->execute([$user_id]);
