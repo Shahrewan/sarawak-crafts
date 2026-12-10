@@ -1,11 +1,23 @@
 <?php
 
+const CHECKOUT_CARRIERS = [
+    'poslaju' => ['name' => 'Pos Laju', 'fee' => 800],
+    'jnt' => ['name' => 'J&T Express', 'fee' => 1000],
+    'dhl' => ['name' => 'DHL eCommerce', 'fee' => 1500],
+];
+
+const CHECKOUT_PAYMENTS = [
+    'bank' => 'Online banking (simulated)',
+    'card' => 'Credit or debit card (simulated)',
+    'wallet' => 'E-wallet (simulated)',
+];
+
 function checkout_amount(int $cents): string
 {
     return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
 }
 
-function checkout_review(array $items, string $address): string
+function checkout_review(array $items): string
 {
     $lines = array_map(
         static fn(array $item): array => [
@@ -16,11 +28,16 @@ function checkout_review(array $items, string $address): string
         ],
         $items
     );
-    return hash('sha256', serialize([$lines, $address]));
+    return hash('sha256', serialize([$lines, CHECKOUT_CARRIERS, CHECKOUT_PAYMENTS]));
 }
 
-function checkout_place_order(PDO $pdo, int $user_id, string $address, array $reviewed_items, string $review): int
+function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $carrier_key, string $payment_key, array $reviewed_items, string $review): int
 {
+    $carrier = CHECKOUT_CARRIERS[$carrier_key] ?? null;
+    $payment = CHECKOUT_PAYMENTS[$payment_key] ?? null;
+    if ($carrier === null || $payment === null) {
+        throw new DomainException('Choose an available delivery carrier and payment method.');
+    }
     if (!$reviewed_items) {
         throw new DomainException('Your cart is empty.');
     }
@@ -74,19 +91,24 @@ function checkout_place_order(PDO $pdo, int $user_id, string $address, array $re
             $total += $item['line_total'];
         }
         unset($item);
-        if (!$items || !hash_equals($review, checkout_review($items, $address))) {
-            throw new DomainException('Your cart, prices or delivery address changed. Review the updated checkout before placing your order.');
+        if (!$items || !hash_equals($review, checkout_review($items))) {
+            throw new DomainException('Your cart or prices changed. Review the updated checkout before placing your order.');
         }
-        if ($total > 9999999999) {
+        if ($total + $carrier['fee'] > 9999999999) {
             throw new DomainException('The order total exceeds the supported limit. Reduce your cart quantities.');
         }
 
         $number = 'SC-' . strtoupper(bin2hex(random_bytes(12)));
-        $amount = checkout_amount($total);
+        $address = implode("\n", [$delivery['address_line'], $delivery['postcode'] . ' ' . $delivery['city'], $delivery['state']]);
         $pdo->prepare("INSERT INTO orders
-            (order_number, user_id, subtotal_amount, shipping_fee, total_amount, order_status, shipping_address, inventory_state)
-            VALUES (?, ?, ?, 0.00, ?, 'Pending Payment', ?, 'not_deducted')")
-            ->execute([$number, $user_id, $amount, $amount, $address]);
+            (order_number, user_id, subtotal_amount, shipping_fee, total_amount, order_status,
+             shipping_address, shipping_recipient, shipping_phone, shipping_carrier, inventory_state)
+            VALUES (?, ?, ?, ?, ?, 'Pending Payment', ?, ?, ?, ?, 'not_deducted')")
+            ->execute([
+                $number, $user_id, checkout_amount($total), checkout_amount($carrier['fee']),
+                checkout_amount($total + $carrier['fee']), $address, $delivery['full_name'],
+                $delivery['contact_number'], $carrier['name'],
+            ]);
         $order_id = (int) $pdo->lastInsertId();
 
         $insert_item = $pdo->prepare(
@@ -102,8 +124,8 @@ function checkout_place_order(PDO $pdo, int $user_id, string $address, array $re
             $deduct->execute([$quantities[$id], $id]);
         }
         $pdo->prepare("INSERT INTO payments (order_id, payment_method, payment_status, transaction_ref, paid_at)
-            VALUES (?, 'Dummy Payment', 'Paid', ?, CURRENT_TIMESTAMP)")
-            ->execute([$order_id, 'DUMMY-' . $number]);
+            VALUES (?, ?, 'Paid', ?, CURRENT_TIMESTAMP)")
+            ->execute([$order_id, $payment, 'DUMMY-' . $number]);
         $pdo->prepare("UPDATE orders SET order_status = 'Confirmed', inventory_state = 'deducted' WHERE order_id = ?")
             ->execute([$order_id]);
         $pdo->prepare('DELETE FROM cart_items WHERE cart_id = ?')->execute([$cart_id]);
