@@ -42,6 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST')
     ]);
 }
 
+auth_assert_csrf();
+
 $cart_item_id = filter_var(
     $_POST['cart_item_id'] ?? null,
     FILTER_VALIDATE_INT,

@@ -3,43 +3,17 @@
 $page_title = "My Cart";
 $module_css = "cart.css";
 
-require_once '../../config/db.php';
 require_once __DIR__ . '/../auth/auth.php';
+require_once __DIR__ . '/items.php';
 
 $user = auth_current_user();
+$is_guest = $user === null;
+$pdo = auth_db();
+$cart_items = $is_guest
+    ? cart_guest_items($pdo, $_SESSION['guest_cart'] ?? [])
+    : cart_member_items($pdo, (int) $user['user_id']);
 
-// Redirect guests to the login page
-if ($user === null) {
-    header("Location: " . auth_base_url() . "modules/auth/login.php");
-    exit;
-}
-
-require_once '../../includes/header.php';
-
-$user_id = $user['user_id'];
-
-// Fetch cart products
-$stmt = $pdo->prepare("
-    SELECT
-        cart_items.cart_item_id,
-        products.product_id,
-        products.product_name,
-        products.image_path,
-        products.price,
-        products.stock_quantity,
-        products.is_available,
-        cart_items.quantity
-    FROM cart_items
-    JOIN carts
-        ON cart_items.cart_id = carts.cart_id
-    JOIN products
-        ON cart_items.product_id = products.product_id
-    WHERE carts.user_id = ?
-");
-
-$stmt->execute([$user_id]);
-
-$cart_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+require_once __DIR__ . '/../../includes/header.php';
 
 // Calculate cart summary
 $total = 0;
@@ -178,8 +152,9 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
                             <div class="cart-quantity-section">
 
                                 <form method="POST"
-                                      action="update.php"
+                                      action="<?= $is_guest ? 'guest_update.php' : 'update.php' ?>"
                                       class="update-cart-form">
+                                    <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
 
                                     <input
                                         type="hidden"
@@ -222,7 +197,9 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
                         <div class="cart-product-actions">
 
                             <!-- Remove Product -->
-                            <form method="POST" action="remove.php">
+                            <form method="POST" action="<?= $is_guest ? 'guest_update.php' : 'remove.php' ?>">
+                                <input type="hidden" name="action" value="remove">
+                                <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
 
                                 <input
                                     type="hidden"
@@ -358,6 +335,7 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
     <?php endif; ?>
 
 
+    <?php if (!$is_guest): ?>
     <!-- Remove Product Confirmation Modal -->
     <div class="modal fade"
          id="removeCartModal"
@@ -426,6 +404,7 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
     </div>
 
     <script src="../../assets/js/cart.js?v=1.0"></script>
+    <?php endif; ?>
 
 </main>
 

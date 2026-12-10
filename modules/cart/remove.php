@@ -57,6 +57,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST')
     ], $is_ajax);
 }
 
+auth_assert_csrf();
+
 
 // Validate cart item ID
 $cart_item_id = filter_var(
