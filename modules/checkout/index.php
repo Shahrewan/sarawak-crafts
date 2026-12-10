@@ -143,10 +143,20 @@ require __DIR__ . '/../../includes/header.php';
             <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
             <input type="hidden" name="review" value="<?= auth_escape($review) ?>">
 
-            <div class="col-lg-7 d-grid gap-3">
+            <div class="col-lg-8 d-grid gap-3">
                 <section class="card">
                     <div class="card-body p-4">
-                        <h2 class="h5 mb-3">1. Shipping address</h2>
+                        <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                            <h2 class="h5 mb-0">Shipping address</h2>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="edit-shipping" hidden>
+                                Edit address
+                            </button>
+                        </div>
+                        <div id="shipping-preview" hidden>
+                            <p class="fw-semibold mb-1" id="shipping-recipient"></p>
+                            <p class="text-muted mb-1" id="shipping-phone"></p>
+                            <p class="mb-0" id="shipping-address" style="white-space: pre-line"></p>
+                        </div>
                         <?php
                         $address_fields = [
                             'full_name' => ['Recipient name', 'name', 3, 100],
@@ -156,7 +166,7 @@ require __DIR__ . '/../../includes/header.php';
                             'city' => ['City', 'address-level2', 1, 50],
                         ];
                         ?>
-                        <div class="row g-3">
+                        <div class="row g-3" id="shipping-fields">
                             <?php foreach ($address_fields as $field => [$label, $autocomplete, $min, $max]): ?>
                                 <div class="<?= $field === 'address_line' ? 'col-12' : 'col-sm-6' ?>">
                                     <label for="<?= $field ?>" class="form-label"><?= $label ?></label>
@@ -183,20 +193,21 @@ require __DIR__ . '/../../includes/header.php';
                 </section>
 
                 <fieldset class="card p-4">
-                    <legend class="h5 float-none mb-3 w-auto">2. Delivery carrier</legend>
-                    <p class="text-muted small mb-2">Delivery fees shown are for this demo store.</p>
-                    <?php foreach (CHECKOUT_CARRIERS as $key => $carrier): ?>
-                        <label class="border rounded p-3 d-flex gap-2 align-items-center mb-2">
-                            <input class="form-check-input m-0" type="radio" name="carrier" value="<?= $key ?>"
-                                   data-fee="<?= $carrier['fee'] ?>" <?= $carrier_key === $key ? 'checked' : '' ?> required>
-                            <span><?= auth_escape($carrier['name']) ?></span>
-                            <strong class="ms-auto">RM <?= checkout_amount($carrier['fee']) ?></strong>
-                        </label>
-                    <?php endforeach; ?>
+                    <legend class="h5 float-none mb-3 w-auto">Delivery carrier</legend>
+                    <label for="checkout-carrier" class="form-label">Courier service</label>
+                    <select class="form-select" id="checkout-carrier" name="carrier" required>
+                        <?php foreach (CHECKOUT_CARRIERS as $key => $carrier): ?>
+                            <option value="<?= $key ?>" data-fee="<?= $carrier['fee'] ?>"
+                                    <?= $carrier_key === $key ? 'selected' : '' ?>>
+                                <?= auth_escape($carrier['name']) ?> ? RM <?= checkout_amount($carrier['fee']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="text-muted small mt-2 mb-0">Delivery fees shown are for this demo store.</p>
                 </fieldset>
 
                 <fieldset class="card p-4">
-                    <legend class="h5 float-none mb-3 w-auto">3. Payment method</legend>
+                    <legend class="h5 float-none mb-3 w-auto">Payment method</legend>
                     <p class="text-muted small mb-2">Payments are simulated. No money will be charged.</p>
                     <?php foreach (CHECKOUT_PAYMENTS as $key => $payment): ?>
                         <label class="border rounded p-3 d-flex gap-2 align-items-center mb-2">
@@ -208,10 +219,10 @@ require __DIR__ . '/../../includes/header.php';
                 </fieldset>
             </div>
 
-            <aside class="col-lg-5">
-                <section class="card">
+            <aside class="col-lg-4">
+                <section class="card sticky-lg-top" style="top: 1rem">
                     <div class="card-body p-4">
-                        <h2 class="h5 mb-3">4. Review your order</h2>
+                        <h2 class="h5 mb-3">Order summary</h2>
                         <ul class="list-group list-group-flush mb-3">
                             <?php foreach ($items as $item): ?>
                                 <li class="list-group-item px-0 d-flex gap-3 justify-content-between">
@@ -239,18 +250,105 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
                 </section>
             </aside>
+            <dialog id="shipping-dialog" class="rounded-3 border-0 shadow p-0"
+                    style="width: min(42rem, calc(100% - 2rem)); max-height: calc(100% - 2rem)"
+                    aria-labelledby="shipping-dialog-title">
+                <div class="p-4">
+                    <div class="d-flex align-items-center justify-content-between gap-3 mb-4">
+                        <h2 class="h5 mb-0" id="shipping-dialog-title">Confirm delivery address</h2>
+                        <button type="button" class="btn-close" id="close-shipping" aria-label="Close"></button>
+                    </div>
+                    <div id="shipping-editor"></div>
+                    <div class="d-flex justify-content-end flex-wrap gap-2 mt-4">
+                        <button type="button" class="btn btn-outline-secondary" id="cancel-shipping">Cancel</button>
+                        <button type="button" class="btn btn-brand" id="confirm-shipping">Use this address</button>
+                    </div>
+                </div>
+            </dialog>
         </form>
         <script>
-            const checkoutForm = document.getElementById('checkout-form');
-            const subtotal = Number(document.getElementById('checkout-totals').dataset.subtotal);
-            const money = new Intl.NumberFormat('en-MY', {style: 'currency', currency: 'MYR'});
-            checkoutForm.addEventListener('change', (event) => {
-                if (event.target.name === 'carrier') {
-                    const fee = Number(event.target.dataset.fee);
+            (() => {
+                const form = document.getElementById('checkout-form');
+                const totals = document.getElementById('checkout-totals');
+                const subtotal = Number(totals.dataset.subtotal);
+                const money = new Intl.NumberFormat('en-MY', {style: 'currency', currency: 'MYR'});
+                const carrier = document.getElementById('checkout-carrier');
+
+                const updateTotals = () => {
+                    const fee = Number(carrier.selectedOptions[0].dataset.fee);
                     document.getElementById('checkout-shipping').textContent = money.format(fee / 100);
                     document.getElementById('checkout-total').textContent = money.format((subtotal + fee) / 100);
+                };
+                carrier.addEventListener('change', updateTotals);
+                updateTotals();
+
+                const dialog = document.getElementById('shipping-dialog');
+                if (typeof dialog.showModal !== 'function') {
+                    return;
                 }
-            });
+
+                const fields = document.getElementById('shipping-fields');
+                const edit = document.getElementById('edit-shipping');
+                const controls = Array.from(fields.querySelectorAll('input, select'));
+                const value = (name) => form.elements.namedItem(name).value.trim();
+                const renderAddress = () => {
+                    document.getElementById('shipping-recipient').textContent = value('full_name');
+                    document.getElementById('shipping-phone').textContent = value('contact_number');
+                    document.getElementById('shipping-address').textContent = [
+                        value('address_line'), [value('postcode'), value('city')].filter(Boolean).join(' '), value('state')
+                    ].filter(Boolean).join('\n');
+                };
+
+                let savedValues = [];
+                const openAddress = () => {
+                    if (!dialog.open) {
+                        savedValues = controls.map((control) => control.value);
+                        dialog.showModal();
+                    }
+                };
+                const cancelAddress = () => {
+                    controls.forEach((control, index) => { control.value = savedValues[index]; });
+                    dialog.close();
+                };
+
+                document.getElementById('shipping-editor').append(fields);
+                document.getElementById('shipping-preview').hidden = false;
+                edit.hidden = false;
+                renderAddress();
+
+                edit.addEventListener('click', openAddress);
+                document.getElementById('close-shipping').addEventListener('click', cancelAddress);
+                document.getElementById('cancel-shipping').addEventListener('click', cancelAddress);
+                dialog.addEventListener('cancel', (event) => {
+                    event.preventDefault();
+                    cancelAddress();
+                });
+                document.getElementById('confirm-shipping').addEventListener('click', () => {
+                    const invalid = controls.find((control) => !control.validity.valid);
+                    if (invalid) {
+                        invalid.reportValidity();
+                        return;
+                    }
+                    renderAddress();
+                    dialog.close();
+                });
+                form.addEventListener('invalid', (event) => {
+                    if (fields.contains(event.target)) {
+                        openAddress();
+                    }
+                }, true);
+                form.addEventListener('submit', (event) => {
+                    if (dialog.open) {
+                        event.preventDefault();
+                        document.getElementById('confirm-shipping').click();
+                    }
+                });
+                <?php if ($errors): ?>
+                if (controls.some((control) => !control.validity.valid)) {
+                    openAddress();
+                }
+                <?php endif; ?>
+            })();
         </script>
     <?php endif; ?>
 </main>
