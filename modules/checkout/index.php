@@ -41,6 +41,12 @@ $delivery = array_intersect_key($user, array_flip($fields));
 $carrier_key = array_key_first(CHECKOUT_CARRIERS);
 $payment_key = array_key_first(CHECKOUT_PAYMENTS);
 $errors = [];
+$draft = $_SESSION['checkout_preview'] ?? null;
+if (!$is_post && !$order && ($draft['user_id'] ?? null) === $user_id) {
+    $delivery = $draft['delivery'];
+    $carrier_key = $draft['carrier'];
+    $payment_key = $draft['payment'];
+}
 
 if ($is_post) {
     foreach ($fields as $field) {
@@ -57,27 +63,28 @@ if ($is_post) {
     }
 
     if (!$errors) {
-        try {
-            $order_id = checkout_place_order($pdo, $user_id, $delivery, $carrier_key, $payment_key, $items, $review);
-            auth_redirect('modules/checkout/index.php?order=' . $order_id);
-        } catch (DomainException $error) {
-            $errors[] = $error->getMessage();
-            $items = cart_member_items($pdo, $user_id);
-            $review = checkout_review($items);
-        } catch (PDOException $error) {
-            error_log('Checkout failed: ' . $error->getCode());
-            $errors[] = 'We could not place your order. Please try again.';
+        if (!$items) {
+            $errors[] = 'Your cart is empty.';
+        } else {
+            $_SESSION['checkout_preview'] = [
+                'user_id' => $user_id,
+                'delivery' => $delivery,
+                'carrier' => $carrier_key,
+                'payment' => $payment_key,
+                'review' => $review,
+                'token' => bin2hex(random_bytes(32)),
+            ];
+            auth_redirect('modules/checkout/payment.php');
         }
     }
     http_response_code(422);
 }
 
-$subtotal = 0;
+$subtotal = checkout_subtotal($items);
 $quantities = [];
 foreach ($items as $item) {
     $id = $item['product_id'];
     $quantities[$id] = ($quantities[$id] ?? 0) + (int) $item['quantity'];
-    $subtotal += (int) str_replace('.', '', $item['price']) * (int) $item['quantity'];
 }
 $can_order = true;
 foreach ($items as $item) {
@@ -94,7 +101,7 @@ require __DIR__ . '/../../includes/header.php';
 ?>
 
 <main class="container my-5">
-    <h1 class="mb-4">Checkout</h1>
+    <h1 class="h2 fw-semibold mb-4">Checkout</h1>
     <?php if ($notice !== ''): ?>
         <p class="alert alert-info" role="status"><?= auth_escape($notice) ?></p>
     <?php endif; ?>
@@ -110,7 +117,7 @@ require __DIR__ . '/../../includes/header.php';
 
     <?php if ($order): ?>
         <section class="card">
-            <div class="card-body p-4">
+            <div class="card-body p-3 p-md-4">
                 <h2 class="h4">Order placed</h2>
                 <dl>
                     <dt>Order number</dt>
@@ -143,11 +150,11 @@ require __DIR__ . '/../../includes/header.php';
             <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
             <input type="hidden" name="review" value="<?= auth_escape($review) ?>">
 
-            <div class="col-lg-8 d-grid gap-3">
+            <div class="col-lg-8 d-grid align-content-start gap-3">
                 <section class="card">
-                    <div class="card-body p-4">
+                    <div class="card-body p-3 p-md-4">
                         <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                            <h2 class="h5 mb-0">Shipping address</h2>
+                            <h2 class="h5 fw-semibold mb-0">Shipping address</h2>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="edit-shipping" hidden>
                                 Edit address
                             </button>
@@ -192,37 +199,43 @@ require __DIR__ . '/../../includes/header.php';
                     </div>
                 </section>
 
-                <fieldset class="card p-4">
-                    <legend class="h5 float-none mb-3 w-auto">Delivery carrier</legend>
-                    <label for="checkout-carrier" class="form-label">Courier service</label>
-                    <select class="form-select" id="checkout-carrier" name="carrier" required>
-                        <?php foreach (CHECKOUT_CARRIERS as $key => $carrier): ?>
-                            <option value="<?= $key ?>" data-fee="<?= $carrier['fee'] ?>"
-                                    <?= $carrier_key === $key ? 'selected' : '' ?>>
-                                <?= auth_escape($carrier['name']) ?> ? RM <?= checkout_amount($carrier['fee']) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <p class="text-muted small mt-2 mb-0">Delivery fees shown are for this demo store.</p>
-                </fieldset>
+                <div class="card">
+                    <fieldset class="card-body p-3 p-md-4">
+                        <legend class="h5 fw-semibold mb-3">Delivery carrier</legend>
+                        <label for="checkout-carrier" class="form-label">Courier service</label>
+                        <select class="form-select" id="checkout-carrier" name="carrier" required>
+                            <?php foreach (CHECKOUT_CARRIERS as $key => $carrier): ?>
+                                <option value="<?= $key ?>" data-fee="<?= $carrier['fee'] ?>"
+                                        <?= $carrier_key === $key ? 'selected' : '' ?>>
+                                    <?= auth_escape($carrier['name']) ?> (RM <?= checkout_amount($carrier['fee']) ?>)
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <p class="text-muted small mt-2 mb-0">Delivery fees shown are for this demo store.</p>
+                    </fieldset>
+                </div>
 
-                <fieldset class="card p-4">
-                    <legend class="h5 float-none mb-3 w-auto">Payment method</legend>
-                    <p class="text-muted small mb-2">Payments are simulated. No money will be charged.</p>
-                    <?php foreach (CHECKOUT_PAYMENTS as $key => $payment): ?>
-                        <label class="border rounded p-3 d-flex gap-2 align-items-center mb-2">
-                            <input class="form-check-input m-0" type="radio" name="payment" value="<?= $key ?>"
-                                   <?= $payment_key === $key ? 'checked' : '' ?> required>
-                            <span><?= auth_escape($payment) ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                </fieldset>
+                <div class="card">
+                    <fieldset class="card-body p-3 p-md-4">
+                        <legend class="h5 fw-semibold mb-3">Payment method</legend>
+                        <p class="text-muted small mb-2">Payments are simulated. No money will be charged.</p>
+                        <div class="d-grid gap-2">
+                            <?php foreach (CHECKOUT_PAYMENTS as $key => $payment): ?>
+                                <label class="border rounded py-2 px-3 d-flex gap-2 align-items-center">
+                                    <input class="form-check-input m-0" type="radio" name="payment" value="<?= $key ?>"
+                                           <?= $payment_key === $key ? 'checked' : '' ?> required>
+                                    <span><?= auth_escape($payment) ?></span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </fieldset>
+                </div>
             </div>
 
             <aside class="col-lg-4">
                 <section class="card sticky-lg-top" style="top: 1rem">
-                    <div class="card-body p-4">
-                        <h2 class="h5 mb-3">Order summary</h2>
+                    <div class="card-body p-3 p-md-4">
+                        <h2 class="h5 fw-semibold mb-3">Order summary</h2>
                         <ul class="list-group list-group-flush mb-3">
                             <?php foreach ($items as $item): ?>
                                 <li class="list-group-item px-0 d-flex gap-3 justify-content-between">

@@ -17,6 +17,15 @@ function checkout_amount(int $cents): string
     return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
 }
 
+function checkout_subtotal(array $items): int
+{
+    $subtotal = 0;
+    foreach ($items as $item) {
+        $subtotal += (int) str_replace('.', '', $item['price']) * (int) $item['quantity'];
+    }
+    return $subtotal;
+}
+
 function checkout_review(array $items): string
 {
     $lines = array_map(
