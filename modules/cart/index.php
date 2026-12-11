@@ -33,50 +33,46 @@ foreach ($cart_items as $item) {
 $shop_page_url = $base_url . "modules/catalog/index.php";
 ?>
 
-<main class="container my-5">
+<main class="container cart-page my-5">
+    <div class="card cart-shell mx-auto">
+        <div class="card-body p-3 p-sm-4">
 
-    <!-- Cart Header -->
-    <div class="cart-header">
+            <!-- Cart Header -->
+            <div class="cart-header">
 
-        <h1>My Cart</h1>
+                <h1>My Cart</h1>
 
-        <p>
-            Review and manage your selected products.
-        </p>
+                <p>
+                    Review and manage your selected products.
+                </p>
 
-    </div>
+            </div>
 
-    <div id="cart-message"></div>
-    <?php if (!empty($_SESSION['cart_message'])): ?>
-        <p class="alert alert-warning" role="status"><?= auth_escape($_SESSION['cart_message']) ?></p>
-        <?php unset($_SESSION['cart_message']); ?>
-    <?php endif; ?>
+            <div id="cart-message"></div>
+            <?php if (!empty($_SESSION['cart_message'])): ?>
+                <p class="alert alert-warning" role="status"><?= auth_escape($_SESSION['cart_message']) ?></p>
+                <?php unset($_SESSION['cart_message']); ?>
+            <?php endif; ?>
 
-    <?php if (empty($cart_items)): ?>
+            <?php if (empty($cart_items)): ?>
 
-        <!-- Empty Cart -->
-        <div class="cart-empty">
+                <!-- Empty Cart -->
+                <div class="cart-empty">
 
-            <i class="bi bi-cart-x fs-1"></i>
+                    <i class="bi bi-cart-x fs-1"></i>
 
-            <h3>Your cart is empty</h3>
+                    <h3>Your cart is empty</h3>
 
-            <p>Add products to start shopping.</p>
+                    <p>Add products to start shopping.</p>
 
-            <a href="<?= htmlspecialchars($shop_page_url) ?>"
-               class="btn btn-brand">
-                Browse Products
-            </a>
+                    <a href="<?= htmlspecialchars($shop_page_url) ?>"
+                       class="btn btn-brand">
+                        Browse Products
+                    </a>
 
-        </div>
+                </div>
 
-    <?php else: ?>
-
-        <!-- Cart Layout -->
-        <div class="row g-4 cart-layout">
-
-            <!-- LEFT: Shopping Cart -->
-            <div class="col-12 col-lg-8">
+            <?php else: ?>
 
                 <div class="cart-list-header">
 
@@ -250,18 +246,13 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
 
                 </div>
 
-            </div>
-
-            <!-- RIGHT: Order Summary -->
-            <div class="col-12 col-lg-4">
-
-                <aside class="cart-order-summary">
+                <aside class="cart-order-summary mt-4" aria-labelledby="cart-summary-title">
 
                     <div class="cart-total-box">
 
-                        <h4 class="summary-title">
+                        <h2 class="summary-title" id="cart-summary-title">
                             Order Summary
-                        </h4>
+                        </h2>
 
                         <hr>
 
@@ -328,12 +319,10 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
 
                 </aside>
 
-            </div>
+            <?php endif; ?>
 
         </div>
-
-    <?php endif; ?>
-
+    </div>
 
     <?php if (!$is_guest): ?>
     <!-- Remove Product Confirmation Modal -->
