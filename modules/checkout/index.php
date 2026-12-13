@@ -96,12 +96,23 @@ foreach ($items as $item) {
 $shipping = CHECKOUT_CARRIERS[$carrier_key]['fee'] ?? 0;
 $notice = $_SESSION['cart_message'] ?? '';
 unset($_SESSION['cart_message']);
-$page_title = 'Checkout';
+$page_title = $order ? 'Order details' : 'Checkout';
+$module_css = 'checkout.css';
 require __DIR__ . '/../../includes/header.php';
 ?>
 
-<main class="container my-5">
-    <h1 class="h2 fw-semibold mb-4">Checkout</h1>
+<main class="container checkout">
+    <?php if (!$order): ?>
+        <div class="checkout-heading">
+            <?php if ($items): ?>
+                <a class="checkout-back" href="../cart/index.php"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to cart</a>
+            <?php endif; ?>
+            <h1>Checkout</h1>
+            <?php if ($items): ?>
+                <p>Review your delivery details before continuing to payment.</p>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
     <?php if ($notice !== ''): ?>
         <p class="alert alert-info" role="status"><?= auth_escape($notice) ?></p>
     <?php endif; ?>
@@ -116,115 +127,149 @@ require __DIR__ . '/../../includes/header.php';
     <?php endif; ?>
 
     <?php if ($order): ?>
-        <section class="card">
-            <div class="card-body p-3 p-md-4">
-                <h2 class="h4">Order placed</h2>
-                <dl>
-                    <dt>Order number</dt>
-                    <dd><?= auth_escape($order['order_number']) ?></dd>
-                    <dt>Status</dt>
-                    <dd><?= auth_escape($order['order_status']) ?></dd>
-                    <dt>Deliver to</dt>
-                    <dd>
-                        <?= auth_escape($order['shipping_recipient'] ?? '') ?><br>
-                        <?= auth_escape($order['shipping_phone'] ?? '') ?><br>
-                        <?= nl2br(auth_escape($order['shipping_address'])) ?>
-                    </dd>
-                    <dt>Delivery carrier</dt>
-                    <dd><?= auth_escape($order['shipping_carrier'] ?? 'Not recorded') ?></dd>
-                    <dt>Payment method</dt>
-                    <dd><?= auth_escape($order['payment_method'] ?? 'Not recorded') ?></dd>
-                    <dt>Shipping fee</dt>
-                    <dd>RM <?= number_format((float) $order['shipping_fee'], 2) ?></dd>
-                    <dt>Order total</dt>
-                    <dd>RM <?= number_format((float) $order['total_amount'], 2) ?></dd>
-                </dl>
-                <a class="btn btn-brand" href="../catalog/index.php">Continue shopping</a>
+        <?php $is_confirmed = $order['order_status'] === 'Confirmed'; ?>
+        <div class="checkout-receipt">
+            <header class="checkout-receipt-header">
+                <div class="checkout-receipt-icon">
+                    <i class="bi <?= $is_confirmed ? 'bi-check-lg' : 'bi-receipt' ?>" aria-hidden="true"></i>
+                </div>
+                <div class="checkout-receipt-heading">
+                    <h1><?= $is_confirmed ? 'Your order is confirmed' : 'Order details' ?></h1>
+                    <p><span>Order number</span> <strong><?= auth_escape($order['order_number']) ?></strong></p>
+                </div>
+                <?php if (!$is_confirmed): ?>
+                    <p class="checkout-receipt-status">Status <strong><?= auth_escape($order['order_status']) ?></strong></p>
+                <?php endif; ?>
+            </header>
+
+            <div class="checkout-receipt-details">
+                <section class="checkout-panel" aria-labelledby="receipt-delivery">
+                    <h2 class="checkout-section-title" id="receipt-delivery"><i class="bi bi-truck" aria-hidden="true"></i> Delivery details</h2>
+                    <dl class="checkout-receipt-delivery">
+                        <dt>Deliver to</dt>
+                        <dd>
+                            <?php if (!empty($order['shipping_recipient'])): ?>
+                                <strong><?= auth_escape($order['shipping_recipient']) ?></strong><br>
+                            <?php endif; ?>
+                            <?= nl2br(auth_escape($order['shipping_address'] ?? '')) ?>
+                            <?php if (!empty($order['shipping_phone'])): ?>
+                                <br><?= auth_escape($order['shipping_phone']) ?>
+                            <?php endif; ?>
+                        </dd>
+                        <dt>Delivery carrier</dt>
+                        <dd><?= auth_escape($order['shipping_carrier'] ?? 'Not recorded') ?></dd>
+                    </dl>
+                </section>
+                <section class="checkout-panel" aria-labelledby="receipt-summary">
+                    <h2 class="checkout-section-title" id="receipt-summary"><i class="bi bi-receipt" aria-hidden="true"></i> Order summary</h2>
+                    <dl class="checkout-totals mb-0">
+                        <div>
+                            <dt>Subtotal</dt>
+                            <dd>RM <?= number_format((float) $order['subtotal_amount'], 2) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Shipping</dt>
+                            <dd>RM <?= number_format((float) $order['shipping_fee'], 2) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Payment method</dt>
+                            <dd class="checkout-payment-method"><?= auth_escape($order['payment_method'] ?? 'Not recorded') ?></dd>
+                        </div>
+                        <div class="checkout-total">
+                            <dt>Order total</dt>
+                            <dd>RM <?= number_format((float) $order['total_amount'], 2) ?></dd>
+                        </div>
+                    </dl>
+                </section>
             </div>
-        </section>
+            <a class="btn btn-brand checkout-receipt-action" href="../catalog/index.php">
+                Continue shopping <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
     <?php elseif (!$items): ?>
-        <p>Your cart is empty.</p>
-        <a class="btn btn-brand" href="../catalog/index.php">Browse products</a>
+        <div class="checkout-panel checkout-result">
+            <p>Your cart is empty.</p>
+            <a class="btn btn-brand" href="../catalog/index.php">Browse products</a>
+        </div>
     <?php else: ?>
-        <form method="post" action="index.php" id="checkout-form" class="row g-4">
+        <form method="post" action="index.php" id="checkout-form" class="checkout-layout">
             <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
             <input type="hidden" name="review" value="<?= auth_escape($review) ?>">
 
-            <div class="col-lg-8 d-grid align-content-start gap-3">
-                <section class="card">
-                    <div class="card-body p-3 p-md-4">
-                        <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
-                            <h2 class="h5 fw-semibold mb-0">Shipping address</h2>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" id="edit-shipping" hidden>
-                                Edit address
-                            </button>
-                        </div>
-                        <div id="shipping-preview" hidden>
-                            <p class="fw-semibold mb-1" id="shipping-recipient"></p>
-                            <p class="text-muted mb-1" id="shipping-phone"></p>
-                            <p class="mb-0" id="shipping-address" style="white-space: pre-line"></p>
-                        </div>
-                        <?php
-                        $address_fields = [
-                            'full_name' => ['Recipient name', 'name', 3, 100],
-                            'contact_number' => ['Malaysian mobile number', 'tel', 10, 15],
-                            'address_line' => ['Street address', 'street-address', 10, 200],
-                            'postcode' => ['Postcode', 'postal-code', 5, 5],
-                            'city' => ['City', 'address-level2', 1, 50],
-                        ];
-                        ?>
-                        <div class="row g-3" id="shipping-fields">
-                            <?php foreach ($address_fields as $field => [$label, $autocomplete, $min, $max]): ?>
-                                <div class="<?= $field === 'address_line' ? 'col-12' : 'col-sm-6' ?>">
-                                    <label for="<?= $field ?>" class="form-label"><?= $label ?></label>
-                                    <input id="<?= $field ?>" name="<?= $field ?>" class="form-control"
-                                           type="<?= $field === 'contact_number' ? 'tel' : 'text' ?>"
-                                           autocomplete="shipping <?= $autocomplete ?>" minlength="<?= $min ?>" maxlength="<?= $max ?>"
-                                           <?= $field === 'postcode' ? 'inputmode="numeric" pattern="[0-9]{5}"' : '' ?>
-                                           value="<?= auth_escape($delivery[$field]) ?>" required>
-                                </div>
-                            <?php endforeach; ?>
-                            <div class="col-sm-6">
-                                <label for="state" class="form-label">State or federal territory</label>
-                                <select class="form-select" id="state" name="state" autocomplete="shipping address-level1" required>
-                                    <option value="">Select a state or territory</option>
-                                    <?php foreach (AUTH_STATES as $state): ?>
-                                        <option value="<?= auth_escape($state) ?>" <?= $delivery['state'] === $state ? 'selected' : '' ?>>
-                                            <?= auth_escape($state) ?>
-                                        </option>
-                                    <?php endforeach; ?>
-                                </select>
+            <div class="checkout-sections">
+                <section class="checkout-panel">
+                    <div class="d-flex align-items-start justify-content-between gap-3 mb-3">
+                        <h2 class="checkout-section-title"><i class="bi bi-geo-alt" aria-hidden="true"></i> Shipping address</h2>
+                        <button type="button" class="btn btn-sm checkout-edit" id="edit-shipping" hidden>
+                            Edit address
+                        </button>
+                    </div>
+                    <div id="shipping-preview" class="checkout-address" hidden>
+                        <p class="fw-semibold mb-1" id="shipping-recipient"></p>
+                        <p class="text-muted mb-1" id="shipping-phone"></p>
+                        <p class="mb-0" id="shipping-address"></p>
+                    </div>
+                    <?php
+                    $address_fields = [
+                        'full_name' => ['Recipient name', 'name', 3, 100],
+                        'contact_number' => ['Malaysian mobile number', 'tel', 10, 15],
+                        'address_line' => ['Street address', 'street-address', 10, 200],
+                        'postcode' => ['Postcode', 'postal-code', 5, 5],
+                        'city' => ['City', 'address-level2', 1, 50],
+                    ];
+                    ?>
+                    <div class="row g-3" id="shipping-fields">
+                        <?php foreach ($address_fields as $field => [$label, $autocomplete, $min, $max]): ?>
+                            <div class="<?= $field === 'address_line' ? 'col-12' : 'col-sm-6' ?>">
+                                <label for="<?= $field ?>" class="form-label"><?= $label ?></label>
+                                <input id="<?= $field ?>" name="<?= $field ?>" class="form-control"
+                                       type="<?= $field === 'contact_number' ? 'tel' : 'text' ?>"
+                                       autocomplete="shipping <?= $autocomplete ?>" minlength="<?= $min ?>" maxlength="<?= $max ?>"
+                                       <?= $field === 'postcode' ? 'inputmode="numeric" pattern="[0-9]{5}"' : '' ?>
+                                       value="<?= auth_escape($delivery[$field] ?? '') ?>" required>
                             </div>
+                        <?php endforeach; ?>
+                        <div class="col-sm-6">
+                            <label for="state" class="form-label">State or federal territory</label>
+                            <select class="form-select" id="state" name="state" autocomplete="shipping address-level1" required>
+                                <option value="">Select a state or territory</option>
+                                <?php foreach (AUTH_STATES as $state): ?>
+                                    <option value="<?= auth_escape($state) ?>" <?= ($delivery['state'] ?? '') === $state ? 'selected' : '' ?>>
+                                        <?= auth_escape($state) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
                     </div>
                 </section>
 
-                <div class="card">
-                    <fieldset class="card-body p-3 p-md-4">
-                        <legend class="h5 fw-semibold mb-3">Delivery carrier</legend>
-                        <label for="checkout-carrier" class="form-label">Courier service</label>
-                        <select class="form-select" id="checkout-carrier" name="carrier" required>
+                <div class="checkout-panel">
+                    <fieldset>
+                        <legend class="checkout-section-title"><i class="bi bi-truck" aria-hidden="true"></i> Delivery carrier</legend>
+                        <div class="checkout-options">
                             <?php foreach (CHECKOUT_CARRIERS as $key => $carrier): ?>
-                                <option value="<?= $key ?>" data-fee="<?= $carrier['fee'] ?>"
-                                        <?= $carrier_key === $key ? 'selected' : '' ?>>
-                                    <?= auth_escape($carrier['name']) ?> (RM <?= checkout_amount($carrier['fee']) ?>)
-                                </option>
+                                <label class="checkout-option">
+                                    <input class="form-check-input" type="radio" name="carrier" value="<?= $key ?>"
+                                           data-fee="<?= $carrier['fee'] ?>" <?= $carrier_key === $key ? 'checked' : '' ?> required>
+                                    <span><?= auth_escape($carrier['name']) ?></span>
+                                    <strong>RM <?= checkout_amount($carrier['fee']) ?></strong>
+                                </label>
                             <?php endforeach; ?>
-                        </select>
+                        </div>
                         <p class="text-muted small mt-2 mb-0">Delivery fees shown are for this demo store.</p>
                     </fieldset>
                 </div>
 
-                <div class="card">
-                    <fieldset class="card-body p-3 p-md-4">
-                        <legend class="h5 fw-semibold mb-3">Payment method</legend>
-                        <p class="text-muted small mb-2">Payments are simulated. No money will be charged.</p>
-                        <div class="d-grid gap-2">
+                <div class="checkout-panel">
+                    <fieldset>
+                        <legend class="checkout-section-title"><i class="bi bi-credit-card" aria-hidden="true"></i> Payment method</legend>
+                        <p class="text-muted small mb-3">Payments are simulated. No money will be charged.</p>
+                        <div class="checkout-options">
                             <?php foreach (CHECKOUT_PAYMENTS as $key => $payment): ?>
-                                <label class="border rounded py-2 px-3 d-flex gap-2 align-items-center">
-                                    <input class="form-check-input m-0" type="radio" name="payment" value="<?= $key ?>"
+                                <label class="checkout-option">
+                                    <input class="form-check-input" type="radio" name="payment" value="<?= $key ?>"
                                            <?= $payment_key === $key ? 'checked' : '' ?> required>
-                                    <span><?= auth_escape($payment) ?></span>
+                                    <span><?= auth_escape(str_replace(' (simulated)', '', $payment)) ?></span>
                                 </label>
                             <?php endforeach; ?>
                         </div>
@@ -232,36 +277,41 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
             </div>
 
-            <aside class="col-lg-4">
-                <section class="card sticky-lg-top" style="top: 1rem">
-                    <div class="card-body p-3 p-md-4">
-                        <h2 class="h5 fw-semibold mb-3">Order summary</h2>
-                        <ul class="list-group list-group-flush mb-3">
-                            <?php foreach ($items as $item): ?>
-                                <li class="list-group-item px-0 d-flex gap-3 justify-content-between">
-                                    <span>
-                                        <?= auth_escape($item['product_name']) ?>
-                                        <small class="d-block text-muted">Quantity <?= (int) $item['quantity'] ?></small>
-                                        <?php if (!(int) $item['is_available'] || $quantities[$item['product_id']] > (int) $item['stock_quantity']): ?>
-                                            <small class="d-block text-danger">Review availability in your cart.</small>
-                                        <?php endif; ?>
-                                    </span>
-                                    <span class="text-nowrap">RM <?= number_format((float) $item['price'] * (int) $item['quantity'], 2) ?></span>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                        <dl class="row" id="checkout-totals" data-subtotal="<?= $subtotal ?>" aria-live="polite">
-                            <dt class="col-6 fw-normal">Subtotal</dt>
-                            <dd class="col-6 text-end">RM <?= checkout_amount($subtotal) ?></dd>
-                            <dt class="col-6 fw-normal">Shipping</dt>
-                            <dd class="col-6 text-end" id="checkout-shipping">RM <?= checkout_amount($shipping) ?></dd>
-                            <dt class="col-6">Total</dt>
-                            <dd class="col-6 text-end fw-bold" id="checkout-total">RM <?= checkout_amount($subtotal + $shipping) ?></dd>
-                        </dl>
-                        <button type="submit" class="btn btn-brand w-100" <?= $can_order ? '' : 'disabled' ?>>Place order</button>
-                        <a class="btn btn-link w-100 mt-2" href="../cart/index.php">Back to cart</a>
-                    </div>
-                </section>
+            <aside class="checkout-panel checkout-summary" aria-labelledby="checkout-summary-title">
+                <div class="checkout-summary-heading">
+                    <h2 class="checkout-section-title" id="checkout-summary-title">Order summary</h2>
+                    <a href="../cart/index.php">Edit cart</a>
+                </div>
+                <ul class="checkout-items">
+                    <?php foreach ($items as $item): ?>
+                        <li class="checkout-item">
+                            <span class="checkout-thumbnail">
+                                <?php if (!empty($item['image_path'])): ?>
+                                    <img src="<?= auth_escape($base_url . 'assets/' . $item['image_path']) ?>" alt="" width="52" height="52">
+                                <?php else: ?>
+                                    <i class="bi bi-image" aria-hidden="true"></i>
+                                <?php endif; ?>
+                            </span>
+                            <span class="checkout-item-name">
+                                <?= auth_escape($item['product_name']) ?>
+                                <small class="d-block text-muted">Quantity <?= (int) $item['quantity'] ?></small>
+                                <?php if (!(int) $item['is_available'] || (int) $item['quantity'] < 1
+                                    || $quantities[$item['product_id']] > (int) $item['stock_quantity']): ?>
+                                    <small class="d-block text-danger">Review availability in your cart.</small>
+                                <?php endif; ?>
+                            </span>
+                            <strong class="text-nowrap">RM <?= number_format((float) $item['price'] * (int) $item['quantity'], 2) ?></strong>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <dl class="checkout-totals" id="checkout-totals" data-subtotal="<?= $subtotal ?>" aria-live="polite">
+                    <div><dt>Subtotal</dt><dd>RM <?= checkout_amount($subtotal) ?></dd></div>
+                    <div><dt>Shipping</dt><dd id="checkout-shipping">RM <?= checkout_amount($shipping) ?></dd></div>
+                    <div class="checkout-total"><dt>Total</dt><dd id="checkout-total">RM <?= checkout_amount($subtotal + $shipping) ?></dd></div>
+                </dl>
+                <button type="submit" class="btn btn-brand checkout-action" <?= $can_order ? '' : 'disabled' ?>>
+                    Continue to payment review <i class="bi bi-arrow-right" aria-hidden="true"></i>
+                </button>
             </aside>
             <dialog id="shipping-dialog" class="rounded-3 border-0 shadow p-0"
                     style="width: min(42rem, calc(100% - 2rem)); max-height: calc(100% - 2rem)"
@@ -285,14 +335,16 @@ require __DIR__ . '/../../includes/header.php';
                 const totals = document.getElementById('checkout-totals');
                 const subtotal = Number(totals.dataset.subtotal);
                 const money = new Intl.NumberFormat('en-MY', {style: 'currency', currency: 'MYR'});
-                const carrier = document.getElementById('checkout-carrier');
 
                 const updateTotals = () => {
-                    const fee = Number(carrier.selectedOptions[0].dataset.fee);
+                    const carrier = form.querySelector('input[name="carrier"]:checked');
+                    const fee = Number(carrier?.dataset.fee ?? 0);
                     document.getElementById('checkout-shipping').textContent = money.format(fee / 100);
                     document.getElementById('checkout-total').textContent = money.format((subtotal + fee) / 100);
                 };
-                carrier.addEventListener('change', updateTotals);
+                form.querySelectorAll('input[name="carrier"]').forEach((carrier) => {
+                    carrier.addEventListener('change', updateTotals);
+                });
                 updateTotals();
 
                 const dialog = document.getElementById('shipping-dialog');
@@ -303,6 +355,10 @@ require __DIR__ . '/../../includes/header.php';
                 const fields = document.getElementById('shipping-fields');
                 const edit = document.getElementById('edit-shipping');
                 const controls = Array.from(fields.querySelectorAll('input, select'));
+                if (controls.some((control) => !control.value.trim() || !control.validity.valid)) {
+                    return;
+                }
+
                 const value = (name) => form.elements.namedItem(name).value.trim();
                 const renderAddress = () => {
                     document.getElementById('shipping-recipient').textContent = value('full_name');
@@ -356,11 +412,6 @@ require __DIR__ . '/../../includes/header.php';
                         document.getElementById('confirm-shipping').click();
                     }
                 });
-                <?php if ($errors): ?>
-                if (controls.some((control) => !control.validity.valid)) {
-                    openAddress();
-                }
-                <?php endif; ?>
             })();
         </script>
     <?php endif; ?>
