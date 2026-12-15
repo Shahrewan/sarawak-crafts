@@ -1,3 +1,5 @@
+-- LEGACY: old regression examples only. Never combine with seed.sql.
+-- The historical revenue examples predate the Paid requirement. See MANUAL-QA.md.
 -- Import once into an isolated schema named sarawak_qa_<suffix> after schema.sql.
 -- All addresses, names and payment references are fictitious. The accounts
 -- below have disabled password hashes; register a separate account to test login.

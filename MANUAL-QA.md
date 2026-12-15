@@ -2,6 +2,72 @@
 
 Use a backed-up isolated local database with migrations verified, active QA member and admin accounts and published products. Use separate browser profiles. No live payment or outbound mail. Each T reference means prepare that scenario first. Record results only after manual execution.
 
+## Local demo baseline
+
+These are expected values derived from the fixture, not observations from a running database. Record them before T01 or any mutations. Use the two imports in README.md, with no additional phase09 data. MySQL server time at import anchors the dates. Record the import month for later comparison.
+
+### Accounts and scenarios
+
+All addresses use example.test and all identities are fictitious. The local owner keeps the generated demo password outside the repository in SarawakMart-QA-local.txt. Use it only in this isolated copy. If working on another machine without that file, generate a new bcrypt hash privately with PHP password_hash and replace only @demo_hash in a local seed copy before importing. Never commit a plaintext password or enable outgoing mail.
+
+| Account | Initial scenario |
+|---|---|
+| admin01@example.test | Management, adjustments and dashboard |
+| admin02@example.test | Personal orders and 11 personal notifications alongside admin access |
+| member01@example.test | More than 10 orders, pagination and QA-RESTORE |
+| member02@example.test | Four cart rows, including a multi-unit line |
+| member03@example.test | Empty cart, history and inbox. Use for guest-to-member checkout |
+| member04@example.test | SM-QA-069 Pay now. Original cart contains products 10 and 15 |
+| member05@example.test | SM-QA-077 Retry payment. Original cart contains products 6 and 13 |
+| member06@example.test | 36 unread notifications. Check newest four, next page, opening one and marking all read |
+| member07@example.test | Completed receipts and order history |
+| member08@example.test | Unpublished, out-of-stock and over-limit cart rows |
+| member09@example.test to member11@example.test | Additional histories. Member10 owns QA-UNKNOWN-STOCK |
+| member12@example.test and member13@example.test | Suspended. Login must fail |
+
+Only 069 and 077 carry OPEN references bound to the seed cart IDs, quantities, prices, methods and fees. Test before changing those carts. PHP configuration changes can invalidate the references. Other pending and failed examples are historical. For a new retry test use Simulate failed payment during checkout. Verify the same order becomes Paid once and only the purchased rows are removed. Refunded rows are historical display cases only.
+
+### Dashboard and report checks
+
+| Metric | Expected before any changes |
+|---|---|
+| Users | 2 admins, 13 members including 2 suspended |
+| Products | 20 across 4 categories, 2 unpublished, 4 low (1–5), 2 out of stock |
+| Cart data | 10 carts and 25 lines |
+| Orders | 80 orders, 160 lines, 80 payments |
+| Status distribution | 8 Pending Payment, 10 Confirmed, 10 Processing, 8 Shipped, 32 Completed, 8 Cancelled, 4 Failed |
+| Payments | 60 Paid, 8 Pending, 10 Failed, 2 Refunded |
+| Methods | 35 online banking, 25 card, 20 e-wallet |
+| Notifications and audit | 148 notifications and 134 log entries across five action types |
+| Completed and Paid | RM 7,459.00 including RM 348.00 shipping |
+| Product sales | RM 7,111.00 excluding shipping |
+| Category chart | Pua Kumbu RM 2,495, Wood Carvings RM 2,190, Beadwork RM 1,399, Pottery RM 1,027 |
+
+| Calendar month relative to import | Completed | Revenue including shipping (RM) |
+|---|---:|---:|
+| -5 | 3 | 829.00 |
+| -4 | 4 | 688.00 |
+| -3 | 5 | 1,346.00 |
+| -2 | 5 | 805.00 |
+| -1 | 7 | 2,127.00 |
+| Import month | 8 | 1,664.00 |
+
+| Best seller by units | Units | Item sales (RM) |
+|---|---:|---:|
+| Engraved Bamboo Ornament | 14 | 560.00 |
+| Handcrafted Wooden Keyholder | 14 | 490.00 |
+| Traditional Bead Brooch | 13 | 364.00 |
+| Traditional Beaded Necklace | 13 | 585.00 |
+| Sarawak Bead Keychain | 11 | 165.00 |
+
+1. Compare the daily revenue graph with the monthly report by order creation date. Early in a month multiple orders may share a day. Filter to the previous full month for seven sales. Check the recent five orders against the order list.
+2. Filter to Cancelled for eight orders and zero completed revenue. Select a full month seven months before import for empty charts. Compare CSV and print views. Stock and member totals are independent of these order filters.
+3. Verify the price on SM-QA-001 uses the original line price. Check inventory at product IDs 12, 4, 11 and 14 for 1, 5, 6 and 0 units. Inventory is a snapshot, not a request to deduct all historical sales again.
+4. Cancel QA-RESTORE once. Product 12 should go from 1 to 3 and product 15 from 20 to 21. Repeat must be blocked. QA-UNKNOWN-STOCK has NULL inventory history and cancellation must be unavailable. Do this after testing the over-limit cart.
+5. Check that guest and other accounts cannot read private receipts or notifications. Admin purchases have personal notifications. Test new notifications separately from historical records.
+
+All baseline scenarios are Not Tested / Pending Manual Testing.
+
 | ID | Feature | Preconditions | Manual steps | Expected result | Actual result | Status |
 |---|---|---|---|---|---|---|
 | T01 | Guest opens Homepage. | Guest | Open /sarawak-crafts/ in a new private session | Home appears without a login prompt | Not Tested | Pending Manual Testing |
@@ -82,3 +148,14 @@ Use a backed-up isolated local database with migrations verified, active QA memb
 | T76 | Authentication-required UI. | Guest using keyboard | Tab through pending login and registration | Visible focus and clear choices | Not Tested | Pending Manual Testing |
 | T77 | Error messages and empty states. | Empty list and changed stock | Open history and attempt stale checkout | Useful notices without SQL or stack trace | Not Tested | Pending Manual Testing |
 | T78 | Existing feature regression checks. | Existing QA fixtures | Review profile, logout, catalog, admin products, categories, members and reports | Existing access boundaries and navigation retained | Not Tested | Pending Manual Testing |
+
+## Optional extended dashboard run (2026-12-15)
+
+In an isolated empty sarawak_crafts_test, import schema.sql, seed.sql and then database/testing/dashboard_extra.sql in that order. Alternatively use the combined SarawakMart-200.sql local handoff once on an empty test database. Use only one method. The extension expects the unchanged original 80-order fixture. It adds 120 historical orders without deducting today's stock or editing carts. Use the private QA login instructions above and keep mail off.
+
+Tested against a disposable MariaDB 10.4.32 instance, PHP development server and Playwright Chromium. Both separate and combined imports returned 200 orders, 400 lines, 200 payments, 258 notifications and 239 audit logs. Repeating the extension skipped inserts. No order sum discrepancies or notification-owner mismatches. Dates shift at import.
+
+- Dashboard showed 122 completed and paid, RM 34,844 including shipping. The daily chart had 96 dates on this run. Category totals were Pua Kumbu 17,131, Wood Carvings 8,225, Pottery 4,972 and Beadwork 3,178. The status chart showed 13 pending, 15 confirmed, 15 processing, 13 shipped, 122 completed, 13 cancelled and 9 failed.
+- Checked cancelled filtering, empty dates, reversed date rejection, sales/orders/inventory CSV responses, admin pages loading and no horizontal overflow at 390px. Guest and member dashboard data requests were denied. The suspended login stayed on the login page.
+- Read all 36 notifications for member06. Member04 and member05 paid 069 and 077 successfully. Cross-account order 1 returned 404 for both. Guest add resumed for member03 after login, RM 36 checkout confirmed, receipt returned 200. Admin advanced through Processing, Shipped and Completed. Member unread counts reached 2, 3 and 4. Revenue became RM 34,880.
+- No uncaught browser errors or PHP warnings/fatals observed on these paths. This targeted run does not certify every checklist case, CSV field, hosted setup or phpMyAdmin UI.
