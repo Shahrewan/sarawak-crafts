@@ -1,4 +1,7 @@
 <?php
+if (empty($show_notifications) || !isset($notification)) {
+    return;
+}
 [$notification_title, $notification_body, $notification_icon] = ORDER_NOTIFICATION_TYPES[$notification['event_type']];
 ?>
 <form method="post" action="<?= auth_escape($notifications_url) ?>">

@@ -71,30 +71,10 @@ require_once __DIR__ . "/../../includes/header.php";
         <?php if ($is_admin_preview): ?>
             <p class="alert alert-info">Admin preview · <?= $product['is_available'] ? 'Published' : 'Unpublished' ?></p>
         <?php elseif (!empty($_SESSION['cart_message'])): ?>
-
-        <div role="status" class="alert <?= $_SESSION['cart_message'] === 'Item added successfully!' ? 'alert-success' : 'alert-warning' ?>">
-
             <?php
-            echo auth_escape($_SESSION['cart_message']);
+            $cart_notice = $_SESSION['cart_message'];
             unset($_SESSION['cart_message']);
             ?>
-
-            <div class="mt-3">
-
-                <a href="../../index.php"
-                class="btn btn-outline-success btn-sm">
-                    Continue Shopping
-                </a>
-
-                <a href="../cart/index.php"
-                class="btn btn-success btn-sm">
-                    View Cart
-                </a>
-
-            </div>
-
-        </div>
-
         <?php endif; ?>
 
 
@@ -177,6 +157,23 @@ require_once __DIR__ . "/../../includes/header.php";
                         <?php echo $is_out_of_stock ? "Out of Stock" : "Add to Cart"; ?>
                     </button>
                 </form>
+                <?php if (isset($cart_notice)): ?>
+                    <div class="cart-feedback mt-3" role="status">
+                        <?php if ($cart_notice === 'Item added successfully!'): ?>
+                            <i class="bi bi-check-circle-fill text-success" aria-hidden="true"></i>
+                            <div>
+                                <strong>Added to cart</strong>
+                                <a class="cart-feedback-continue" href="<?= auth_escape($shop_url) ?>">Continue shopping</a>
+                            </div>
+                        <?php else: ?>
+                            <i class="bi bi-exclamation-circle-fill text-danger" aria-hidden="true"></i>
+                            <strong class="text-danger"><?= auth_escape($cart_notice) ?></strong>
+                        <?php endif; ?>
+                        <a class="btn btn-outline-dark" href="../cart/index.php">
+                            View cart <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                        </a>
+                    </div>
+                <?php endif; ?>
                 <?php endif; ?>
             </div>
 

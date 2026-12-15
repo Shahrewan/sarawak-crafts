@@ -1,3 +1,8 @@
+<?php
+if (empty($show_notifications)) {
+    return;
+}
+?>
 <div class="dropdown notification-dropdown">
     <button type="button" class="btn btn-outline-dark position-relative" id="notificationBell"
             data-bs-toggle="dropdown" aria-expanded="false"
