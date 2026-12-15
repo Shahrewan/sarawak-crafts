@@ -9,31 +9,31 @@ for showcasing and selling Sarawak handicrafts.
 - Provide a user-friendly online shopping experience.
 - Support product browsing and order management.
 
-## 3. Proposed Technology Stack
-- Frontend: HTML, CSS, JavaScript
-- Backend: PHP
-- Database: MySQL
+## 3. Technology Stack
+- Frontend: HTML, CSS, Bootstrap, and JavaScript
+- Backend: PHP with PDO
+- Database: MySQL/MariaDB
 - Local Server: XAMPP
 - Version Control: Git and GitHub
 
-## 4. Proposed System Modules
+## 4. System Modules
 - User Authentication
 - Product Catalog
 - Shopping Cart
-- Checkout
-- Admin Dashboard
+- Checkout and payment processing (pending)
+- Admin Portal for products, categories, inventory, orders, members, media, and reports
 - Database Management
 
 ## 5. Folder Structure
 - config/ - System and database configuration
 - includes/ - Reusable PHP components
 - assets/ - CSS, JavaScript and images
-- catalog/ - Product catalog
-- auth/ - Login and registration
-- cart/ - Shopping cart
-- checkout/ - Checkout process
-- admin/ - Administration modules
-- database/ - Database scripts
+- modules/catalog/ - Product catalogue and details
+- modules/auth/ - Login, registration and account management
+- modules/cart/ - Shopping cart
+- modules/checkout/ - Reserved Checkout location
+- modules/admin_dashboard/ - Protected administration modules
+- database/ - Schema, migrations, and test fixtures
 
 ## 6. Development Guidelines
 - Use GitHub for version control.
@@ -45,7 +45,8 @@ for showcasing and selling Sarawak handicrafts.
 To be confirmed.
 
 ## 8. Project Status
-Initial development stage.
+The Admin Portal and storefront through the cart passed local regression testing.
+The Checkout route is missing. Real payment, order creation and automatic inventory
+deduction remain open. Hosted smoke testing is pending.
 
-Detailed requirements and database design
-will be updated during development.
+See [README.md](README.md) for setup, administrator instructions, migration and the demonstration checklist.
