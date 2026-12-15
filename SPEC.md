@@ -49,3 +49,7 @@ The Admin Portal and storefront through the cart passed local regression testing
 Authenticated members and admins share checkout and personal orders. Guest browsing is public. See PURCHASE.md for pending verification, migration and simulated payment limits. Hosted smoke testing is pending.
 
 See [README.md](README.md) for setup, administrator instructions, migration and the demonstration checklist.
+
+## 9. Local database baseline
+
+The selected database receives ten InnoDB tables from database/schema.sql including migrations 005–007. Existing installations still require a separate migration review. The optional database/seed.sql is scoped to an empty sarawak_crafts_test database. It covers all seven order states across six calendar months, personal notifications and administrative changes. See [manual baselines](MANUAL-QA.md#local-demo-baseline) for the expected dashboard and report values. Live import and acceptance remain pending.

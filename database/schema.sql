@@ -1,8 +1,8 @@
-CREATE DATABASE IF NOT EXISTS sarawak_crafts
-    CHARACTER SET utf8mb4
-    COLLATE utf8mb4_unicode_ci;
-
-USE sarawak_crafts;
+-- SarawakMart | fresh install through migration 007
+-- Select the target database first. For the local demo use sarawak_crafts_test.
+-- Existing tables are not upgraded by CREATE TABLE IF NOT EXISTS.
+-- For upgrades, back up and apply only missing migrations on a copy first.
+SET NAMES utf8mb4;
 
 -- 01. USERS
 CREATE TABLE IF NOT EXISTS users (
@@ -110,11 +110,13 @@ CREATE TABLE IF NOT EXISTS orders (
     ) NOT NULL,
 
     shipping_address VARCHAR(350) NOT NULL,
+    -- 006: delivery details captured at checkout
     shipping_recipient VARCHAR(100) NULL,
     shipping_phone VARCHAR(15) NULL,
     shipping_carrier VARCHAR(50) NULL,
     tracking_number VARCHAR(100) NULL,
     admin_notes TEXT NULL,
+    -- 005: NULL means historical stock movements are unknown
     inventory_state ENUM('not_deducted', 'deducted', 'restored') NULL DEFAULT NULL,
 
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
@@ -201,6 +203,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   DEFAULT CHARSET=utf8mb4
   COLLATE=utf8mb4_unicode_ci;
 
+-- 10. NOTIFICATIONS (007)
 CREATE TABLE IF NOT EXISTS notifications (
     notification_id INT AUTO_INCREMENT PRIMARY KEY,
     order_id INT NOT NULL,
