@@ -53,6 +53,9 @@ function auth_assert_csrf(): void
 {
     $token = $_POST['csrf_token'] ?? null;
     if (!is_string($token) || !isset($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        if (auth_json_request()) {
+            auth_json_error(403, 'Session expired. Reload and try again.');
+        }
         http_response_code(403);
         exit('Your session could not be verified. Reload the form and try again.');
     }
@@ -95,6 +98,8 @@ function auth_current_user(): ?array
     $statement->execute([$_SESSION['user_id']]);
     $user = $statement->fetch();
     if (!$user) {
+        $_SESSION['login_error'] = 'Your session ended. Sign in with an active account to continue.';
+        unset($_SESSION['checkout_preview'], $_SESSION['pending_add'], $_SESSION['login_next']);
         unset($_SESSION['user_id'], $_SESSION['full_name'], $_SESSION['role'], $_SESSION['csrf_token']);
         auth_regenerate_session();
         return null;
@@ -110,7 +115,7 @@ function auth_require_role(string ...$roles): array
 {
     $user = auth_current_user();
     if ($user === null) {
-        auth_redirect('modules/auth/login.php');
+        auth_redirect('modules/auth/login.php' . ($roles === ['admin'] ? '?next=admin' : ''));
     }
     if (!in_array($user['role'], $roles, true)) {
         http_response_code(403);
@@ -132,4 +137,46 @@ function auth_valid_email(string $email): bool
 function auth_is_duplicate(PDOException $error): bool
 {
     return ($error->errorInfo[1] ?? null) === 1062;
+}
+
+function auth_json_request(): bool
+{
+    return str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json')
+        || strtolower($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'xmlhttprequest'
+        || basename($_SERVER['SCRIPT_NAME'] ?? '') === 'update.php';
+}
+
+function auth_json_error(int $status, string $message): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json');
+    echo json_encode(['success' => false, 'message' => $message]);
+    exit;
+}
+
+function auth_shopper(string $next): array
+{
+    $user = auth_current_user();
+    if (!$user) {
+        if (auth_json_request()) {
+            auth_json_error(401, 'Sign in to continue.');
+        }
+        auth_redirect('modules/auth/login.php?next=' . rawurlencode($next));
+    }
+    if (!in_array($user['role'], ['member', 'admin'], true)) {
+        http_response_code(403);
+        auth_shop_error(403, 'Shopping access denied.');
+    }
+    return $user;
+}
+
+function auth_shop_error(int $status, string $message): never
+{
+    http_response_code($status);
+    $page_title = 'Shopping';
+    require __DIR__ . '/../../includes/header.php';
+    echo '<main class="container py-5"><p class="alert alert-warning" role="alert">' . auth_escape($message)
+        . '</p><a class="btn btn-brand" href="' . auth_escape(auth_base_url()) . 'modules/cart/index.php">View cart</a></main>';
+    require __DIR__ . '/../../includes/footer.php';
+    exit;
 }

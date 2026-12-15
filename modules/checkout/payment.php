@@ -4,14 +4,8 @@ require_once __DIR__ . '/../auth/auth.php';
 require_once __DIR__ . '/../cart/items.php';
 require_once __DIR__ . '/place_order.php';
 
-$user = auth_current_user();
-if ($user === null) {
-    auth_redirect('modules/auth/login.php?next=checkout');
-}
-if ($user['role'] !== 'member') {
-    http_response_code(403);
-    exit('Checkout is available to members only.');
-}
+$user = auth_shopper('checkout');
+checkout_require_schema(auth_db());
 
 $is_post = auth_form_is_post();
 $user_id = (int) $user['user_id'];
@@ -34,15 +28,20 @@ if (!$items || !$carrier || !$payment || !hash_equals($preview['review'], checko
 if ($is_post) {
     try {
         $order_id = checkout_place_order(
-            $pdo, $user_id, $preview['delivery'], $preview['carrier'], $preview['payment'], $items, $preview['review']
+            $pdo, $user_id, $preview['delivery'], $preview['carrier'], $preview['payment'], $items, $preview['review'],
+            auth_post_string('outcome')
         );
         unset($_SESSION['checkout_preview']);
-        auth_redirect('modules/checkout/index.php?order=' . $order_id);
+        $paid = auth_post_string('outcome') === 'pay';
+        if ($paid) {
+            order_notify($pdo, $order_id, 'Payment received and order confirmed');
+        }
+        auth_redirect('modules/orders/index.php?id=' . $order_id . ($paid ? '&confirmed=1' : ''));
     } catch (DomainException $error) {
         $_SESSION['cart_message'] = $error->getMessage();
     } catch (PDOException $error) {
         error_log('Checkout payment failed: ' . $error->getCode());
-        $_SESSION['cart_message'] = 'We could not complete your payment. Review your checkout and try again.';
+        $_SESSION['cart_message'] = 'Payment could not be verified. Check My Orders before trying again.';
     }
     auth_redirect('modules/checkout/index.php');
 }
@@ -82,7 +81,9 @@ require __DIR__ . '/../../includes/header.php';
         <form method="post" action="payment.php">
                         <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
                         <input type="hidden" name="preview_token" value="<?= auth_escape($preview['token']) ?>">
-                        <button type="submit" class="btn btn-brand checkout-action">Place order</button>
+                        <button type="submit" name="outcome" value="pay" class="btn btn-brand checkout-action">Place order</button>
+                        <button type="submit" name="outcome" value="fail" class="btn btn-outline-dark mt-3">Simulate failed payment</button>
+                        <button type="submit" name="outcome" value="later" class="btn btn-link text-brand mt-3">Pay later</button>
         </form>
     </section>
 </main>

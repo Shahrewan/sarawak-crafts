@@ -198,7 +198,7 @@
             if (end) {
                 target.searchParams.set(kind === 'sales' ? 'end_date' : 'to', end);
             }
-            const orderStatus = { completed: 'Completed', pending: 'Pending Payment', orders: status }[kind];
+            const orderStatus = { completed: 'Completed', pending: 'Pending Payment', cancelled: 'Cancelled', processing: 'Processing', confirmed: 'Confirmed', orders: status }[kind];
             if (orderStatus) {
                 target.searchParams.set('status', orderStatus);
             }
@@ -210,6 +210,9 @@
         const counts = {
             totalTransactions: 'total_transactions',
             totalOrders: 'total_orders',
+            confirmedOrders: 'confirmed_orders',
+            processingOrders: 'processing_orders',
+            cancelledOrders: 'cancelled_orders',
             pendingOrders: 'pending_orders',
             totalMembers: 'total_members',
             totalProducts: 'total_products',

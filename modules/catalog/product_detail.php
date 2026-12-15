@@ -51,6 +51,10 @@ require_once __DIR__ . "/../../includes/header.php";
 
     <?php if (!$product): ?>
 
+        <?php if (!empty($_SESSION['cart_message'])): ?>
+            <p class="alert alert-warning"><?= auth_escape($_SESSION['cart_message']) ?></p>
+            <?php unset($_SESSION['cart_message']); ?>
+        <?php endif; ?>
         <div class="catalog-empty text-center py-5">
             <i class="bi bi-exclamation-circle fs-1 text-muted"></i>
             <h2 class="mt-3">Product not found</h2>
@@ -68,7 +72,7 @@ require_once __DIR__ . "/../../includes/header.php";
             <p class="alert alert-info">Admin preview · <?= $product['is_available'] ? 'Published' : 'Unpublished' ?></p>
         <?php elseif (!empty($_SESSION['cart_message'])): ?>
 
-        <div class="alert alert-success">
+        <div role="status" class="alert <?= $_SESSION['cart_message'] === 'Item added successfully!' ? 'alert-success' : 'alert-warning' ?>">
 
             <?php
             echo auth_escape($_SESSION['cart_message']);

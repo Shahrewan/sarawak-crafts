@@ -20,7 +20,7 @@ $categories_url = $base_url . "modules/catalog/categories.php";
 $about_url = $base_url . "about.php";
 
 // Default cart quantity
-$cart_count = array_sum($_SESSION['guest_cart'] ?? []);
+$cart_count = 0;
 
 // Get total cart quantity for the logged-in user
 if ($account_user !== null) {
@@ -225,6 +225,7 @@ if ($account_user !== null) {
                                     </a>
                                 </li>
 
+                                <li><a class="dropdown-item" href="<?= auth_escape($base_url) ?>modules/orders/index.php">My Orders</a></li>
                                 <?php if (($account_user['role'] ?? '') === 'admin'): ?>
                                     <li>
                                         <a class="dropdown-item"

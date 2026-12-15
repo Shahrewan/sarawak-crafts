@@ -30,7 +30,7 @@ function admin_analytics_filters(array $input): array
 
 function admin_order_scope(array $filters, bool $completed = false): array
 {
-    $conditions = $completed ? ["o.order_status = 'Completed'"] : [];
+    $conditions = $completed ? ["o.order_status = 'Completed' AND EXISTS (SELECT 1 FROM payments pay WHERE pay.order_id = o.order_id AND pay.payment_status = 'Paid')"] : [];
     $values = [];
     if ($filters['start_date'] !== '') {
         $conditions[] = 'o.created_at >= ?';
@@ -60,8 +60,11 @@ function admin_order_totals(PDO $pdo, array $filters): array
     return admin_analytics_rows($pdo, "SELECT COUNT(*) AS orders,
         COALESCE(SUM(o.total_amount), 0) AS order_value,
         COUNT(CASE WHEN o.order_status = 'Pending Payment' THEN 1 END) AS pending,
-        COUNT(CASE WHEN o.order_status = 'Completed' THEN 1 END) AS completed,
-        COALESCE(SUM(CASE WHEN o.order_status = 'Completed' THEN o.total_amount ELSE 0 END), 0) AS revenue
+        COUNT(CASE WHEN o.order_status = 'Cancelled' THEN 1 END) AS cancelled,
+        COUNT(CASE WHEN o.order_status = 'Processing' THEN 1 END) AS processing,
+        COUNT(CASE WHEN o.order_status = 'Confirmed' THEN 1 END) AS confirmed,
+        COUNT(CASE WHEN o.order_status = 'Completed' AND EXISTS (SELECT 1 FROM payments pay WHERE pay.order_id = o.order_id AND pay.payment_status = 'Paid') THEN 1 END) AS completed,
+        COALESCE(SUM(CASE WHEN o.order_status = 'Completed' AND EXISTS (SELECT 1 FROM payments pay WHERE pay.order_id = o.order_id AND pay.payment_status = 'Paid') THEN o.total_amount ELSE 0 END), 0) AS revenue
         FROM orders o $where", $values)[0];
 }
 

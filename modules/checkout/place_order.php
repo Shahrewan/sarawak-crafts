@@ -42,8 +42,11 @@ function checkout_review(array $items): string
     return hash('sha256', serialize([$lines, CHECKOUT_CARRIERS, CHECKOUT_PAYMENTS]));
 }
 
-function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $carrier_key, string $payment_key, array $reviewed_items, string $review): int
+function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $carrier_key, string $payment_key, array $reviewed_items, string $review, string $outcome): int
 {
+    if (!in_array($outcome, ['pay', 'fail', 'later'], true)) {
+        throw new DomainException('Choose a payment action.');
+    }
     $carrier = CHECKOUT_CARRIERS[$carrier_key] ?? null;
     $payment = CHECKOUT_PAYMENTS[$payment_key] ?? null;
     if ($carrier === null || $payment === null) {
@@ -109,6 +112,16 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
             throw new DomainException('The order total exceeds the supported limit. Reduce your cart quantities.');
         }
 
+        // Product and cart locks serialize independent session submissions.
+        $existing = $pdo->prepare("SELECT o.order_id, p.transaction_ref FROM orders o
+            JOIN payments p ON p.order_id = o.order_id WHERE o.user_id = ?
+            AND o.order_status IN ('Pending Payment','Failed') AND p.transaction_ref LIKE 'OPEN-%'");
+        $existing->execute([$user_id]);
+        foreach ($existing->fetchAll() as $open) {
+            if (hash_equals($open['transaction_ref'], deferred_reference((int) $open['order_id'], $items))) {
+                throw new DomainException('This cart already has an unpaid order. Open My Orders to pay or cancel it.');
+            }
+        }
         $number = 'SC-' . strtoupper(bin2hex(random_bytes(12)));
         $address = implode("\n", [$delivery['address_line'], $delivery['postcode'] . ' ' . $delivery['city'], $delivery['state']]);
         $pdo->prepare("INSERT INTO orders
@@ -130,6 +143,17 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
                 $order_id, $item['product_id'], $item['price'], $item['quantity'], checkout_amount($item['line_total']),
             ]);
         }
+        if ($outcome !== 'pay') {
+            // Bind a deferred attempt to the original cart rows without storing a second cart.
+            $reference = deferred_reference($order_id, $items);
+            $pdo->prepare('INSERT INTO payments (order_id, payment_method, payment_status, transaction_ref)
+                VALUES (?, ?, ?, ?)')->execute([$order_id, $payment, $outcome === 'fail' ? 'Failed' : 'Pending', $reference]);
+            if ($outcome === 'fail') {
+                $pdo->prepare("UPDATE orders SET order_status = 'Failed' WHERE order_id = ?")->execute([$order_id]);
+            }
+            $pdo->commit();
+            return $order_id;
+        }
         $deduct = $pdo->prepare('UPDATE products SET stock_quantity = stock_quantity - ? WHERE product_id = ?');
         foreach ($product_ids as $id) {
             $deduct->execute([$quantities[$id], $id]);
@@ -148,5 +172,43 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
             $pdo->rollBack();
         }
         throw $error;
+    }
+}
+
+function deferred_reference(int $order_id, array $items): string
+{
+    return 'OPEN-' . $order_id . '-' . checkout_review($items);
+}
+
+function checkout_require_schema(PDO $pdo): void
+{
+    try {
+        $pdo->query('SELECT inventory_state, shipping_recipient, shipping_phone, shipping_carrier FROM orders LIMIT 0');
+    } catch (PDOException $error) {
+        error_log('Checkout schema check failed (review migrations 005 and 006): ' . $error->getCode());
+        http_response_code(503);
+        auth_shop_error(503, 'Checkout is temporarily unavailable. Your cart is saved. Please contact the store.');
+    }
+}
+
+function order_notify(PDO $pdo, int $id, string $event): void
+{
+    // Opt-in only. Never roll back an order because mail is unavailable.
+    $from = getenv('SARAWAKMART_MAIL_FROM');
+    if (!$from || !auth_valid_email($from)) {
+        return;
+    }
+    try {
+        $query = $pdo->prepare('SELECT u.email, o.order_number, o.total_amount FROM orders o
+            JOIN users u ON u.user_id = o.user_id WHERE o.order_id = ?');
+        $query->execute([$id]);
+        $row = $query->fetch();
+        if (!$row || !auth_valid_email($row['email']) || !@mail($row['email'], 'SarawakMart order update',
+            $event . PHP_EOL . $row['order_number'] . PHP_EOL . 'Order total RM ' . $row['total_amount']
+            . PHP_EOL . 'Sign in to My Orders for details.', 'From: ' . $from)) {
+            error_log('Order notification unavailable for order ' . $id);
+        }
+    } catch (Throwable $error) {
+        error_log('Order notification failed for order ' . $id);
     }
 }

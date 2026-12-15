@@ -171,15 +171,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 }
             );
 
-            if (!response.ok) {
-                throw new Error("Request failed");
-            }
-
             const data = await response.json();
 
-            console.log("Cart response:", data);
-
-            if (!data.success) {
+            if (!response.ok || !data.success) {
 
                 showMessage(
                     card,

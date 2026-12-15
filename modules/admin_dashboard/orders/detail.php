@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../auth/auth.php';
 $admin_user = auth_require_role('admin');
 require_once __DIR__ . '/../includes/order_workflow.php';
 require_once __DIR__ . '/../../notifications/data.php';
+require_once __DIR__ . '/../../checkout/place_order.php';
 
 $is_post = auth_form_is_post();
 header('Cache-Control: no-store');
@@ -77,12 +78,17 @@ if ($is_post) {
                     throw new DomainException('Confirm order cancellation before continuing.');
                 }
                 $new_status = 'Cancelled';
+                $pdo->prepare("UPDATE payments SET payment_status = 'Failed' WHERE order_id = ? AND payment_status = 'Pending'")
+                    ->execute([$id]);
                 if ($locked['inventory_state'] === 'deducted') {
                     admin_restore_order_stock($pdo, (int) $admin_user['user_id'], $id);
                     $pdo->prepare("UPDATE orders SET inventory_state = 'restored' WHERE order_id = ?")->execute([$id]);
                 }
             } else {
                 $new_status = auth_post_string('target_status');
+                if (($locked['inventory_state'] ?? null) !== 'deducted') {
+                    throw new DomainException('Verify stock deduction before fulfilment.');
+                }
                 if ($new_status !== admin_next_order_status($old_status, $payment)) {
                     throw new DomainException('This order cannot move to the requested status.');
                 }
@@ -97,6 +103,9 @@ if ($is_post) {
             throw new DomainException('Unknown order action.');
         }
         $pdo->commit();
+        if (isset($new_status)) {
+            order_notify($pdo, $id, 'Order status changed to ' . $new_status);
+        }
         $_SESSION['admin_order_notice'] = $message;
         auth_redirect($detail_path);
     } catch (DomainException | PDOException $error) {
@@ -110,7 +119,7 @@ if ($is_post) {
     }
 }
 
-$statement = $pdo->prepare('SELECT o.*, u.full_name, u.email, u.contact_number, py.payment_method, py.payment_status
+$statement = $pdo->prepare('SELECT o.*, u.full_name, u.email, u.contact_number, py.payment_method, py.payment_status, py.transaction_ref, py.paid_at
     FROM orders o JOIN users u ON u.user_id = o.user_id
     LEFT JOIN payments py ON py.order_id = o.order_id WHERE o.order_id = ?');
 $statement->execute([$id]);
@@ -124,7 +133,8 @@ $query = $pdo->prepare('SELECT oi.product_id, p.product_name, oi.unit_price, oi.
     WHERE oi.order_id = ? ORDER BY oi.order_item_id');
 $query->execute([$id]);
 $items = $query->fetchAll();
-$next_status = admin_next_order_status($order['order_status'], $order['payment_status']);
+$next_status = ($order['inventory_state'] ?? null) === 'deducted'
+    ? admin_next_order_status($order['order_status'], $order['payment_status']) : null;
 $cancel_reason = admin_order_cancel_reason($order, $order['payment_status']);
 $notice = $_SESSION['admin_order_notice'] ?? null;
 unset($_SESSION['admin_order_notice']);
@@ -153,6 +163,8 @@ require __DIR__ . '/../includes/layout_header.php';
             <p class="mb-1 text-break"><strong><?= $escape($order['full_name']) ?></strong></p>
             <p class="mb-1 text-break"><?= $escape($order['email']) ?></p>
             <p class="mb-2"><?= $escape($order['contact_number'] ?: 'No phone number recorded') ?></p>
+            <p class="mb-1 text-break"><?= $escape($order['shipping_recipient'] ?? '') ?>
+                <?= $escape($order['shipping_phone'] ?? '') ?> <?= $escape($order['shipping_carrier'] ?? '') ?></p>
             <p class="mb-0 text-break"><?= nl2br($escape($order['shipping_address'])) ?></p>
         </div>
     </section>
@@ -164,6 +176,8 @@ require __DIR__ . '/../includes/layout_header.php';
                 <dt class="col-6">Order status</dt><dd class="col-6"><?= $escape($order['order_status']) ?></dd>
                 <dt class="col-6">Payment method</dt><dd class="col-6 text-break"><?= $escape($order['payment_method'] ?? 'Not recorded') ?></dd>
                 <dt class="col-6">Payment status</dt><dd class="col-6"><?= $escape($order['payment_status'] ?? 'No payment record') ?></dd>
+                <dt class="col-6">Payment reference</dt><dd class="col-6 text-break"><?= $escape($order['transaction_ref'] ?? 'Not recorded') ?></dd>
+                <dt class="col-6">Paid on</dt><dd class="col-6"><?= $escape($order['paid_at'] ?? '—') ?></dd>
                 <dt class="col-6">Tracking number</dt><dd class="col-6 text-break"><?= $escape($order['tracking_number'] ?? 'Not recorded') ?></dd>
             </dl>
         </div>

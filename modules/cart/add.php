@@ -16,6 +16,9 @@ $product_id = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT, [
 ]);
 $quantity = filter_var($_POST['quantity'] ?? 1, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 if ($product_id === false || $quantity === false) {
+    if (auth_json_request()) {
+        auth_json_error(422, 'Choose a valid product and quantity.');
+    }
     $_SESSION['cart_message'] = 'Choose a valid product and quantity.';
     auth_redirect('modules/cart/index.php');
 }
@@ -23,61 +26,22 @@ if ($product_id === false || $quantity === false) {
 $pdo = auth_db();
 $detail = 'modules/catalog/product_detail.php?product_id=' . $product_id;
 
-try {
-    if ($user === null) {
-        $query = $pdo->prepare('SELECT stock_quantity, is_available FROM products WHERE product_id = ?');
-        $query->execute([$product_id]);
-        $product = $query->fetch();
-        $in_cart = $_SESSION['guest_cart'][$product_id] ?? 0;
-        if (!$product || !(int) $product['is_available']) {
-            $_SESSION['cart_message'] = 'This product is no longer available.';
-        } elseif ($quantity > (int) $product['stock_quantity'] - $in_cart) {
-            $_SESSION['cart_message'] = 'Cannot add more than available stock.';
-        } else {
-            $_SESSION['guest_cart'][$product_id] = $in_cart + $quantity;
-            $_SESSION['cart_message'] = 'Item added successfully!';
-        }
-        auth_redirect($detail);
+if (!$user) {
+    $_SESSION['pending_add'] = ['product' => $product_id, 'quantity' => $quantity, 'expires' => time() + 900];
+    $_SESSION['login_next'] = 'add';
+    if (auth_json_request()) {
+        auth_json_error(401, 'Sign in to add this product.');
     }
-
-    $pdo->beginTransaction();
-    $query = $pdo->prepare('SELECT stock_quantity, is_available FROM products WHERE product_id = ? FOR UPDATE');
-    $query->execute([$product_id]);
-    $product = $query->fetch();
-    if (!$product || !(int) $product['is_available']) {
-        $pdo->rollBack();
-        $_SESSION['cart_message'] = 'This product is no longer available.';
-        auth_redirect('modules/cart/index.php');
-    }
-
-    $pdo->prepare('INSERT INTO carts (user_id) VALUES (?) ON DUPLICATE KEY UPDATE cart_id = LAST_INSERT_ID(cart_id)')
-        ->execute([$user['user_id']]);
-    $cart_id = (int) $pdo->lastInsertId();
-    $query = $pdo->prepare('SELECT cart_item_id, quantity FROM cart_items WHERE cart_id = ? AND product_id = ? ORDER BY cart_item_id FOR UPDATE');
-    $query->execute([$cart_id, $product_id]);
-    $items = $query->fetchAll();
-    $in_cart = array_sum(array_column($items, 'quantity'));
-    if ($quantity > (int) $product['stock_quantity'] - $in_cart) {
-        $pdo->rollBack();
-        $_SESSION['cart_message'] = 'Cannot add more than available stock.';
-        auth_redirect($detail);
-    }
-
-    if ($items) {
-        $pdo->prepare('UPDATE cart_items SET quantity = quantity + ? WHERE cart_item_id = ?')
-            ->execute([$quantity, $items[0]['cart_item_id']]);
-    } else {
-        $pdo->prepare('INSERT INTO cart_items (cart_id, product_id, quantity) VALUES (?, ?, ?)')
-            ->execute([$cart_id, $product_id, $quantity]);
-    }
-    $pdo->commit();
-    $_SESSION['cart_message'] = 'Item added successfully!';
-} catch (PDOException $error) {
-    if ($pdo->inTransaction()) {
-        $pdo->rollBack();
-    }
-    error_log('Cart add failed: ' . $error->getCode());
-    $_SESSION['cart_message'] = 'Unable to add the item. Please try again.';
+    auth_redirect('modules/auth/login.php');
 }
 
+require_once __DIR__ . '/add_item.php';
+$shopper = auth_require_role('member', 'admin');
+$message = cart_add_item($pdo, (int) $shopper['user_id'], $product_id, $quantity);
+if (auth_json_request()) {
+    header('Content-Type: application/json');
+    echo json_encode(['success' => $message === 'Item added successfully!', 'message' => $message]);
+    exit;
+}
+$_SESSION['cart_message'] = $message;
 auth_redirect($detail);
