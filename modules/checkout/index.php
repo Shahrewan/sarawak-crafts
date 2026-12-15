@@ -12,6 +12,20 @@ $is_post = auth_form_is_post();
 $pdo = auth_db();
 $user_id = (int) $user['user_id'];
 if (!$is_post && isset($_GET['order'])) {
+    $order_id = filter_var($_GET['order'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    $find_order = $pdo->prepare(
+        'SELECT o.order_number, o.order_status, o.subtotal_amount, o.shipping_fee, o.total_amount,
+                o.shipping_recipient, o.shipping_phone, o.shipping_address, o.shipping_carrier,
+                o.tracking_number, p.payment_method
+         FROM orders o LEFT JOIN payments p ON p.order_id = o.order_id
+         WHERE o.order_id = ? AND o.user_id = ?'
+    );
+    $find_order->execute([$order_id ?: 0, $user_id]);
+    $order = $find_order->fetch();
+    if (!$order) {
+        http_response_code(404);
+        exit('Order not found.');
+    }
     auth_redirect('modules/orders/index.php?id=' . (int) $_GET['order']);
 }
 $items = cart_member_items($pdo, $user_id);
@@ -105,6 +119,71 @@ require __DIR__ . '/../../includes/header.php';
         </div>
     <?php endif; ?>
 
+    <?php if ($order): ?>
+        <?php $is_confirmed = $order['order_status'] === 'Confirmed'; ?>
+        <div class="checkout-receipt">
+            <header class="checkout-receipt-header">
+                <div class="checkout-receipt-icon">
+                    <i class="bi <?= $is_confirmed ? 'bi-check-lg' : 'bi-receipt' ?>" aria-hidden="true"></i>
+                </div>
+                <div class="checkout-receipt-heading">
+                    <h1><?= $is_confirmed ? 'Your order is confirmed' : 'Order details' ?></h1>
+                    <p><span>Order number</span> <strong><?= auth_escape($order['order_number']) ?></strong></p>
+                </div>
+                <?php if (!$is_confirmed): ?>
+                    <p class="checkout-receipt-status">Status <strong><?= auth_escape($order['order_status']) ?></strong></p>
+                <?php endif; ?>
+            </header>
+
+            <div class="checkout-receipt-details">
+                <section class="checkout-panel" aria-labelledby="receipt-delivery">
+                    <h2 class="checkout-section-title" id="receipt-delivery"><i class="bi bi-truck" aria-hidden="true"></i> Delivery details</h2>
+                    <dl class="checkout-receipt-delivery">
+                        <dt>Deliver to</dt>
+                        <dd>
+                            <?php if (!empty($order['shipping_recipient'])): ?>
+                                <strong><?= auth_escape($order['shipping_recipient']) ?></strong><br>
+                            <?php endif; ?>
+                            <?= nl2br(auth_escape($order['shipping_address'] ?? '')) ?>
+                            <?php if (!empty($order['shipping_phone'])): ?>
+                                <br><?= auth_escape($order['shipping_phone']) ?>
+                            <?php endif; ?>
+                        </dd>
+                        <dt>Delivery carrier</dt>
+                        <dd><?= auth_escape($order['shipping_carrier'] ?? 'Not recorded') ?></dd>
+                        <?php if ($order['tracking_number'] !== null && $order['tracking_number'] !== ''): ?>
+                            <dt>Tracking number</dt>
+                            <dd class="text-break"><?= auth_escape($order['tracking_number']) ?></dd>
+                        <?php endif; ?>
+                    </dl>
+                </section>
+                <section class="checkout-panel" aria-labelledby="receipt-summary">
+                    <h2 class="checkout-section-title" id="receipt-summary"><i class="bi bi-receipt" aria-hidden="true"></i> Order summary</h2>
+                    <dl class="checkout-totals mb-0">
+                        <div>
+                            <dt>Subtotal</dt>
+                            <dd>RM <?= number_format((float) $order['subtotal_amount'], 2) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Shipping</dt>
+                            <dd>RM <?= number_format((float) $order['shipping_fee'], 2) ?></dd>
+                        </div>
+                        <div>
+                            <dt>Payment method</dt>
+                            <dd class="checkout-payment-method"><?= auth_escape($order['payment_method'] ?? 'Not recorded') ?></dd>
+                        </div>
+                        <div class="checkout-total">
+                            <dt>Order total</dt>
+                            <dd>RM <?= number_format((float) $order['total_amount'], 2) ?></dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+            <a class="btn btn-brand checkout-receipt-action" href="../catalog/index.php">
+                Continue shopping <i class="bi bi-arrow-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    <?php elseif (!$items): ?>
     <?php if (!$items): ?>
         <div class="checkout-panel checkout-result">
             <p>Your cart is empty.</p>

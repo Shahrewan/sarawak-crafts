@@ -1,0 +1,41 @@
+<?php
+
+const ORDER_NOTIFICATION_TYPES = [
+    'Confirmed' => ['Order confirmed', 'Your order has been placed successfully.', 'bag-check'],
+    'Processing' => ['Order is being prepared', 'We are getting your items ready for shipment.', 'box-seam'],
+    'Shipped' => ['Order shipped', 'Your package is on its way.', 'truck'],
+    'Completed' => ['Order completed', 'Your order has been marked as complete.', 'check-circle'],
+    'Cancelled' => ['Order cancelled', 'Your order has been cancelled.', 'x-circle'],
+    'Tracking' => ['Tracking number updated', 'Open your order to see the latest tracking number.', 'geo-alt'],
+];
+
+function notification_record(PDO $pdo, int $user_id, int $order_id, string $event): void
+{
+    $pdo->prepare('INSERT INTO notifications (user_id, order_id, event_type) VALUES (?, ?, ?)')
+        ->execute([$user_id, $order_id, $event]);
+}
+
+function notification_unread_count(PDO $pdo, int $user_id): int
+{
+    $query = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL');
+    $query->execute([$user_id]);
+    return (int) $query->fetchColumn();
+}
+
+function notification_list(PDO $pdo, int $user_id, bool $unread, int $limit, int $before = 0): array
+{
+    $sql = 'SELECT n.notification_id, n.event_type, n.created_at, n.read_at, o.order_number
+            FROM notifications n JOIN orders o ON o.order_id = n.order_id
+            WHERE n.user_id = ?';
+    $parameters = [$user_id];
+    if ($unread) {
+        $sql .= ' AND n.read_at IS NULL';
+    }
+    if ($before > 0) {
+        $sql .= ' AND n.notification_id < ?';
+        $parameters[] = $before;
+    }
+    $query = $pdo->prepare($sql . ' ORDER BY n.notification_id DESC LIMIT ' . $limit);
+    $query->execute($parameters);
+    return $query->fetchAll();
+}

@@ -6,6 +6,12 @@ $website_name = "SarawakMart";
 $base_url = rtrim(auth_base_url(), "/") . "/";
 $page_title = $page_title ?? "Home";
 $account_user = auth_current_user();
+$show_notifications = ($account_user['role'] ?? '') === 'member';
+if ($show_notifications) {
+    require_once __DIR__ . '/../modules/notifications/data.php';
+    $notifications_url = $base_url . 'modules/notifications/index.php';
+    $notification_count = notification_unread_count(auth_db(), (int) $account_user['user_id']);
+}
 
 // Routes matching current project structure
 $home_url = $base_url . "index.php";
@@ -65,6 +71,9 @@ if ($account_user !== null) {
           href="<?= htmlspecialchars($base_url) ?>assets/css/style.css">
 
     <!-- Module Specific CSS -->
+    <?php if ($show_notifications): ?>
+        <link rel="stylesheet" href="<?= auth_escape($base_url) ?>assets/css/modules/notifications.css">
+    <?php endif; ?>
     <?php if (!empty($module_css)): ?>
         <link rel="stylesheet"
               href="<?= htmlspecialchars($base_url) ?>assets/css/modules/<?= htmlspecialchars($module_css) ?>">
@@ -173,7 +182,11 @@ if ($account_user !== null) {
                 <?php endif; ?>
 
                 <!-- User and Cart -->
-                <div class="d-flex align-items-center gap-3">
+                <div class="d-flex align-items-center gap-2 gap-lg-3">
+
+                    <?php if ($show_notifications): ?>
+                        <?php require __DIR__ . '/../modules/notifications/preview.php'; ?>
+                    <?php endif; ?>
 
                     <!-- Account Dropdown -->
                     <div class="dropdown">

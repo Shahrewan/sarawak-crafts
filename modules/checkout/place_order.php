@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/../notifications/data.php';
+
 const CHECKOUT_CARRIERS = [
     'poslaju' => ['name' => 'Pos Laju', 'fee' => 800],
     'jnt' => ['name' => 'J&T Express', 'fee' => 1000],
@@ -161,6 +163,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
             ->execute([$order_id, $payment, 'DUMMY-' . $number]);
         $pdo->prepare("UPDATE orders SET order_status = 'Confirmed', inventory_state = 'deducted' WHERE order_id = ?")
             ->execute([$order_id]);
+        notification_record($pdo, $user_id, $order_id, 'Confirmed');
         $pdo->prepare('DELETE FROM cart_items WHERE cart_id = ?')->execute([$cart_id]);
         $pdo->commit();
         return $order_id;
