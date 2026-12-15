@@ -550,3 +550,33 @@
     }
 
 }
+
+/* Product details: feedback directly below the purchase controls. */
+.cart-feedback {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: .875rem;
+    padding: 1rem;
+    background: #fff6e5;
+    border: 1px solid #ead6af;
+    border-left: 4px solid var(--accent-color);
+    border-radius: .625rem;
+}
+
+.cart-feedback > .bi { font-size: 1.75rem; line-height: 1; }
+.cart-feedback strong { display: block; font-size: 1.125rem; line-height: 1.3; }
+.cart-feedback-continue { color: var(--primary-dark); text-decoration: underline; text-underline-offset: .2em; }
+.cart-feedback .btn {
+    --bs-btn-color: var(--primary-color);
+    --bs-btn-border-color: var(--primary-color);
+    --bs-btn-hover-bg: var(--primary-color);
+    --bs-btn-hover-border-color: var(--primary-color);
+    font-weight: 600;
+    padding: .6rem 1rem;
+}
+
+@media (max-width: 420px), (min-width: 768px) and (max-width: 991px) {
+    .cart-feedback { grid-template-columns: auto 1fr; }
+    .cart-feedback .btn { grid-column: 1 / -1; }
+}

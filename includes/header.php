@@ -6,9 +6,12 @@ $website_name = "SarawakMart";
 $base_url = rtrim(auth_base_url(), "/") . "/";
 $page_title = $page_title ?? "Home";
 $account_user = auth_current_user();
-$show_notifications = ($account_user['role'] ?? '') === 'member';
-if ($show_notifications) {
+$show_notifications = false;
+if (in_array($account_user['role'] ?? null, ['member', 'admin'], true)) {
     require_once __DIR__ . '/../modules/notifications/data.php';
+    $show_notifications = notification_available(auth_db());
+}
+if ($show_notifications) {
     $notifications_url = $base_url . 'modules/notifications/index.php';
     $notification_count = notification_unread_count(auth_db(), (int) $account_user['user_id']);
 }

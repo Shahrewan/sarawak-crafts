@@ -10,7 +10,7 @@ SarawakMart is a university e-commerce project for Sarawak handicrafts. The stor
 
 The defaults use MySQL on `127.0.0.1`, port `3306` or `3307`, with XAMPP's default `root` account. If your local MySQL credentials or port differ, copy `config/db.example.php` to `config/db.local.php` and fill in your local settings. Accounts registered on the hosted site are stored in its separate database.
 
-For an existing installation, import `database/migrations/007_notifications.sql` into the existing database before deploying the notification code. Fresh installations get the table from `database/schema.sql`. The member inbox receives new order updates from that point forward.
+For an existing installation, import `database/migrations/007_notifications.sql` into the existing database before deploying the notification code. Fresh installations get the table from `database/schema.sql`. Signed-in members and admins each see only their own order notifications in the storefront. Guests skip notification queries. Without migration 007 the inbox is disabled and order updates are not recorded as notifications. Only new updates after import appear in the inbox.
 Use PHP 8.1 or newer with PDO MySQL, Fileinfo and Mbstring. Local checks used PHP 8.2.12. Image upload also needs a writable product image directory.
 
 ## Administrator guide

@@ -3,10 +3,13 @@
 require_once __DIR__ . '/../auth/auth.php';
 require_once __DIR__ . '/data.php';
 
-$user = auth_require_role('member');
+$user = auth_require_role('member', 'admin');
 header('Cache-Control: no-store');
 $is_post = auth_form_is_post();
 $pdo = auth_db();
+if (!notification_available($pdo)) {
+    auth_shop_error(503, 'Notifications are temporarily unavailable. You can still check My Orders.');
+}
 $user_id = (int) $user['user_id'];
 $path = 'modules/notifications/index.php';
 $unread = ($_GET['filter'] ?? '') === 'unread';

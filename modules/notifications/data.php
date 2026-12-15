@@ -9,8 +9,29 @@ const ORDER_NOTIFICATION_TYPES = [
     'Tracking' => ['Tracking number updated', 'Open your order to see the latest tracking number.', 'geo-alt'],
 ];
 
+// Existing installations may not have applied migration 007 yet.
+function notification_available(PDO $pdo): bool
+{
+    static $available = null;
+    if ($available === null) {
+        try {
+            $pdo->query('SELECT notification_id FROM notifications LIMIT 0');
+            $available = true;
+        } catch (PDOException $error) {
+            if (($error->errorInfo[1] ?? null) !== 1146) {
+                throw $error;
+            }
+            $available = false;
+        }
+    }
+    return $available;
+}
+
 function notification_record(PDO $pdo, int $user_id, int $order_id, string $event): void
 {
+    if (!notification_available($pdo)) {
+        return;
+    }
     $pdo->prepare('INSERT INTO notifications (user_id, order_id, event_type) VALUES (?, ?, ?)')
         ->execute([$user_id, $order_id, $event]);
 }
