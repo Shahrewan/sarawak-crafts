@@ -4,10 +4,7 @@ require_once '../../config/db.php';
 require_once __DIR__ . '/../auth/auth.php';
 
 // Detect AJAX request
-$is_ajax = strtolower(
-    $_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''
-) === 'xmlhttprequest';
-
+$is_ajax = auth_json_request();
 
 // Return JSON or redirect
 function remove_response($data, $is_ajax)
@@ -28,22 +25,7 @@ function remove_response($data, $is_ajax)
 
 
 // Check logged-in user
-$user = auth_current_user();
-
-if ($user === null)
-{
-    if ($is_ajax)
-    {
-        remove_response([
-            'success' => false,
-            'message' => 'Login required'
-        ], true);
-    }
-
-    auth_redirect('modules/auth/login.php?next=checkout');
-
-    exit();
-}
+$user = auth_shopper('cart');
 
 $user_id = (int) $user['user_id'];
 

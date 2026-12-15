@@ -1,6 +1,6 @@
 # SarawakMart
 
-SarawakMart is a university e-commerce project for Sarawak handicrafts. The storefront and Admin Portal run on PHP and MySQL/MariaDB with Bootstrap. Local Admin acceptance passed. Public checkout, payment processing and automatic stock deduction are still pending.
+SarawakMart is a university e-commerce project for Sarawak handicrafts. The storefront and Admin Portal run on PHP and MySQL/MariaDB with Bootstrap. Local Admin acceptance passed. Checkout, simulated payment and order history are pending manual verification. See [implementation and migration notes](PURCHASE.md) and [manual cases](MANUAL-QA.md).
 
 ## Run locally with XAMPP
 
@@ -52,6 +52,6 @@ After an approved deployment, smoke-test the homepage and one product image, gue
 
 ## Current limitations
 
-- The customer Checkout URL currently returns HTTP 404. Payment and automatic inventory deduction still require an implemented checkout flow. Admin cancellation restores stock only for orders with verified deducted inventory and an eligible payment state.
+- Checkout requires the inventory and delivery fields in migrations 005 and 006. Admin cancellation restores stock only for orders with verified deducted inventory and an eligible payment state.
 - Sales use completed orders and the date the order was placed. Category reports use current product assignments because historical category snapshots are unavailable.
 - Local database rows and uploaded images are separate from their hosted counterparts.

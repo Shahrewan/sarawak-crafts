@@ -20,7 +20,7 @@ for showcasing and selling Sarawak handicrafts.
 - User Authentication
 - Product Catalog
 - Shopping Cart
-- Checkout and payment processing (pending)
+- Checkout and simulated payment (pending manual verification)
 - Admin Portal for products, categories, inventory, orders, members, media, and reports
 - Database Management
 
@@ -46,7 +46,6 @@ To be confirmed.
 
 ## 8. Project Status
 The Admin Portal and storefront through the cart passed local regression testing.
-The Checkout route is missing. Real payment, order creation and automatic inventory
-deduction remain open. Hosted smoke testing is pending.
+Authenticated members and admins share checkout and personal orders. Guest browsing is public. See PURCHASE.md for pending verification, migration and simulated payment limits. Hosted smoke testing is pending.
 
 See [README.md](README.md) for setup, administrator instructions, migration and the demonstration checklist.

@@ -17,15 +17,7 @@ function cart_response($data)
 // 1. Authentication
 // ========================================
 
-$user = auth_current_user();
-
-if ($user === null)
-{
-    cart_response([
-        'success' => false,
-        'message' => 'Login required'
-    ]);
-}
+$user = auth_shopper('cart');
 
 $user_id = (int) $user['user_id'];
 

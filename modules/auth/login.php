@@ -4,16 +4,44 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/guest_cart.php';
 
 $is_post = auth_form_is_post();
-if ($_SERVER['REQUEST_METHOD'] === 'GET' && ($_GET['next'] ?? null) === 'checkout') {
-    $_SESSION['checkout_pending'] = true;
-}
+require_once __DIR__ . '/../cart/add_item.php';
+
+const LOGIN_ROUTES = [
+    'checkout' => 'modules/checkout/index.php',
+    'cart' => 'modules/cart/index.php',
+    'orders' => 'modules/orders/index.php',
+    'admin' => 'modules/admin_dashboard/index.php',
+];
 $user = auth_current_user();
+$next = $_GET['next'] ?? null;
+if (!$user && !$is_post && is_string($next) && isset(LOGIN_ROUTES[$next])) {
+    $_SESSION['login_next'] = $next;
+    unset($_SESSION['pending_add']);
+}
+$pending = $_SESSION['pending_add'] ?? null;
+if ($pending && $pending['expires'] < time()) {
+    unset($_SESSION['pending_add'], $_SESSION['login_next']);
+    $pending = null;
+}
+if ($is_post && auth_post_string('action') === 'browse') {
+    unset($_SESSION['pending_add'], $_SESSION['login_next']);
+    auth_redirect('modules/catalog/index.php');
+}
 
 function auth_finish_login(string $role): never
 {
-    $checkout_pending = !empty($_SESSION['checkout_pending']);
-    unset($_SESSION['checkout_pending']);
-    auth_redirect($checkout_pending && $role === 'member' ? 'modules/checkout/index.php' : 'modules/auth/profile.php');
+    $next = $_SESSION['login_next'] ?? '';
+    $pending = $_SESSION['pending_add'] ?? null;
+    unset($_SESSION['login_next'], $_SESSION['pending_add']);
+    if ($next === 'add' && $pending && in_array($role, ['member', 'admin'], true)) {
+        $id = $pending['product'];
+        $_SESSION['cart_message'] = cart_add_item(auth_db(), $_SESSION['user_id'], $id, $pending['quantity']);
+        auth_redirect('modules/catalog/product_detail.php?product_id=' . $id);
+    }
+    if ($next === 'admin' && $role !== 'admin') {
+        $next = '';
+    }
+    auth_redirect(LOGIN_ROUTES[$next] ?? 'modules/auth/profile.php');
 }
 
 if ($user !== null) {
@@ -41,7 +69,7 @@ if ($is_post) {
         $password_hash = $user['password_hash'] ?? '$2y$12$BeYaYQ4fvUmZTHb62qwhDOOUFW9igHg7u95CUXJtXzQo8q7twaj1O';
         if (password_verify($submitted_password, $password_hash) && $user) {
             auth_regenerate_session();
-            if ($user['role'] === 'member') {
+            if (in_array($user['role'], ['member', 'admin'], true)) {
                 try {
                     $adjusted = auth_merge_guest_cart($pdo, (int) $user['user_id'], $_SESSION['guest_cart'] ?? []);
                 } catch (PDOException $error) {
@@ -81,6 +109,13 @@ require __DIR__ . '/../../includes/header.php';
             <h1 class="h3 mb-3">Sign In</h1>
             <?php if (!empty($_SESSION['checkout_pending'])): ?>
                 <p>Sign in to continue to checkout.</p>
+            <?php endif; ?>
+            <?php if ($pending): ?>
+                <p role="status">Sign in or create an account to add this item (quantity <?= (int) $pending['quantity'] ?>) to your cart.</p>
+                <form method="post" action="login.php" class="mb-3">
+                    <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
+                    <button class="btn btn-outline-dark" name="action" value="browse">Continue browsing</button>
+                </form>
             <?php endif; ?>
             <?php if ($registered): ?>
                 <div class="alert alert-success" role="status">Account created. Sign in to continue.</div>
