@@ -13,7 +13,7 @@ function auth_finish_login(string $role): never
 {
     $checkout_pending = !empty($_SESSION['checkout_pending']);
     unset($_SESSION['checkout_pending']);
-    auth_redirect($checkout_pending && $role === 'member' ? 'modules/checkout/' : 'modules/auth/profile.php');
+    auth_redirect($checkout_pending && $role === 'member' ? 'modules/checkout/index.php' : 'modules/auth/profile.php');
 }
 
 if ($user !== null) {
@@ -42,8 +42,17 @@ if ($is_post) {
         if (password_verify($submitted_password, $password_hash) && $user) {
             auth_regenerate_session();
             if ($user['role'] === 'member') {
-                auth_merge_guest_cart($pdo, (int) $user['user_id'], $_SESSION['guest_cart'] ?? []);
+                try {
+                    $adjusted = auth_merge_guest_cart($pdo, (int) $user['user_id'], $_SESSION['guest_cart'] ?? []);
+                } catch (PDOException $error) {
+                    error_log('Guest cart recovery failed: ' . $error->getCode());
+                    $_SESSION['login_error'] = 'Unable to recover your cart. Please try signing in again.';
+                    auth_redirect('modules/auth/login.php');
+                }
                 unset($_SESSION['guest_cart']);
+                if ($adjusted) {
+                    $_SESSION['cart_message'] = 'Some items could not be added in the requested quantities. Review your cart for current availability.';
+                }
             }
             $_SESSION['user_id'] = (int) $user['user_id'];
             $_SESSION['full_name'] = $user['full_name'];
@@ -58,6 +67,8 @@ if ($is_post) {
 }
 
 $registered = !empty($_SESSION['registration_complete']);
+$error = $_SESSION['login_error'] ?? $error;
+unset($_SESSION['login_error']);
 $account_deleted = !empty($_SESSION['account_deleted']);
 unset($_SESSION['registration_complete'], $_SESSION['account_deleted']);
 $page_title = 'Sign In';

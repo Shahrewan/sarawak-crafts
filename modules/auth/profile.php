@@ -47,46 +47,58 @@ if ($is_post && auth_post_string('action') === 'delete_account') {
 $saved = !empty($_SESSION['profile_saved']);
 unset($_SESSION['profile_saved']);
 $page_title = 'My Profile';
+$module_css = 'account.css';
 require __DIR__ . '/../../includes/header.php';
 ?>
 
-<main class="container my-4">
-    <div class="card mx-auto" style="max-width: 38rem">
-        <div class="card-body p-4">
-            <div class="d-flex justify-content-between align-items-start mb-3">
-                <h1 class="h3 mb-0">My Profile</h1>
+<main class="container account-page my-5">
+    <header class="account-header">
+        <i class="bi bi-person-circle" aria-hidden="true"></i>
+        <h1>My Profile</h1>
+    </header>
+
+    <div class="row g-4 align-items-start">
+        <section class="col-12 col-lg-8" aria-labelledby="profile-details-title">
+            <div class="account-panel">
+                <h2 class="h4 mb-4" id="profile-details-title">Profile details</h2>
+                <?php if ($saved): ?>
+                    <div class="alert alert-success" role="status">Profile updated.</div>
+                <?php endif; ?>
+                <?php require __DIR__ . '/form_errors.php'; ?>
+                <form method="post" action="profile.php">
+                    <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
+                    <?php require __DIR__ . '/profile_fields.php'; ?>
+                    <button class="btn account-save" type="submit">Save Profile</button>
+                </form>
+            </div>
+        </section>
+
+        <aside class="col-12 col-lg-4" aria-labelledby="account-settings-title">
+            <div class="account-panel account-settings">
+                <h2 class="h4 mb-3" id="account-settings-title">Account settings</h2>
                 <form method="post" action="logout.php">
                     <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
                     <button class="btn btn-outline-dark" type="submit">Sign Out</button>
                 </form>
+                <details class="account-delete mt-4 pt-3"<?= $delete_error !== null ? ' open' : '' ?>>
+                    <summary class="fw-semibold text-danger">Delete account</summary>
+                    <p class="mt-3">This permanently deletes your account and shopping cart.</p>
+                    <?php if ($delete_error !== null): ?>
+                        <div class="alert alert-danger" role="alert"><?= auth_escape($delete_error) ?></div>
+                    <?php endif; ?>
+                    <form method="post" action="profile.php">
+                        <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
+                        <input type="hidden" name="action" value="delete_account">
+                        <div class="mb-3">
+                            <label class="form-label" for="current_password">Current password</label>
+                            <input class="form-control" type="password" id="current_password" name="current_password"
+                                   autocomplete="current-password" maxlength="72" required>
+                        </div>
+                        <button class="btn btn-outline-danger" type="submit">Permanently Delete Account</button>
+                    </form>
+                </details>
             </div>
-            <?php if ($saved): ?>
-                <div class="alert alert-success" role="status">Profile updated.</div>
-            <?php endif; ?>
-            <?php require __DIR__ . '/form_errors.php'; ?>
-            <form method="post" action="profile.php">
-                <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
-                <?php require __DIR__ . '/profile_fields.php'; ?>
-                <button class="btn btn-brand" type="submit">Save Profile</button>
-            </form>
-            <details class="border rounded mt-4 p-3"<?= $delete_error !== null ? ' open' : '' ?>>
-                <summary class="fw-semibold text-danger">Delete account</summary>
-                <p class="mt-3">This permanently deletes your account and shopping cart.</p>
-                <?php if ($delete_error !== null): ?>
-                    <div class="alert alert-danger" role="alert"><?= auth_escape($delete_error) ?></div>
-                <?php endif; ?>
-                <form method="post" action="profile.php">
-                    <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
-                    <input type="hidden" name="action" value="delete_account">
-                    <div class="mb-3">
-                        <label class="form-label" for="current_password">Current password</label>
-                        <input class="form-control" type="password" id="current_password" name="current_password"
-                               autocomplete="current-password" maxlength="72" required>
-                    </div>
-                    <button class="btn btn-outline-danger" type="submit">Permanently Delete Account</button>
-                </form>
-            </details>
-        </div>
+        </aside>
     </div>
 </main>
 

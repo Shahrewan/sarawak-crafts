@@ -9,9 +9,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 }
 
 $user = auth_current_user();
-if ($user === null) {
-    auth_redirect('modules/auth/login.php?next=checkout');
-}
 auth_assert_csrf();
 
 $product_id = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT, [
@@ -27,6 +24,22 @@ $pdo = auth_db();
 $detail = 'modules/catalog/product_detail.php?product_id=' . $product_id;
 
 try {
+    if ($user === null) {
+        $query = $pdo->prepare('SELECT stock_quantity, is_available FROM products WHERE product_id = ?');
+        $query->execute([$product_id]);
+        $product = $query->fetch();
+        $in_cart = $_SESSION['guest_cart'][$product_id] ?? 0;
+        if (!$product || !(int) $product['is_available']) {
+            $_SESSION['cart_message'] = 'This product is no longer available.';
+        } elseif ($quantity > (int) $product['stock_quantity'] - $in_cart) {
+            $_SESSION['cart_message'] = 'Cannot add more than available stock.';
+        } else {
+            $_SESSION['guest_cart'][$product_id] = $in_cart + $quantity;
+            $_SESSION['cart_message'] = 'Item added successfully!';
+        }
+        auth_redirect($detail);
+    }
+
     $pdo->beginTransaction();
     $query = $pdo->prepare('SELECT stock_quantity, is_available FROM products WHERE product_id = ? FOR UPDATE');
     $query->execute([$product_id]);

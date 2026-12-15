@@ -3,43 +3,17 @@
 $page_title = "My Cart";
 $module_css = "cart.css";
 
-require_once '../../config/db.php';
 require_once __DIR__ . '/../auth/auth.php';
+require_once __DIR__ . '/items.php';
 
 $user = auth_current_user();
+$is_guest = $user === null;
+$pdo = auth_db();
+$cart_items = $is_guest
+    ? cart_guest_items($pdo, $_SESSION['guest_cart'] ?? [])
+    : cart_member_items($pdo, (int) $user['user_id']);
 
-// Redirect guests to the login page
-if ($user === null) {
-    header("Location: " . auth_base_url() . "modules/auth/login.php");
-    exit;
-}
-
-require_once '../../includes/header.php';
-
-$user_id = $user['user_id'];
-
-// Fetch cart products
-$stmt = $pdo->prepare("
-    SELECT
-        cart_items.cart_item_id,
-        products.product_id,
-        products.product_name,
-        products.image_path,
-        products.price,
-        products.stock_quantity,
-        products.is_available,
-        cart_items.quantity
-    FROM cart_items
-    JOIN carts
-        ON cart_items.cart_id = carts.cart_id
-    JOIN products
-        ON cart_items.product_id = products.product_id
-    WHERE carts.user_id = ?
-");
-
-$stmt->execute([$user_id]);
-
-$cart_items = $stmt->fetchAll(PDO::FETCH_ASSOC);
+require_once __DIR__ . '/../../includes/header.php';
 
 // Calculate cart summary
 $total = 0;
@@ -59,50 +33,46 @@ foreach ($cart_items as $item) {
 $shop_page_url = $base_url . "modules/catalog/index.php";
 ?>
 
-<main class="container my-5">
+<main class="container cart-page my-5">
+    <div class="card cart-shell mx-auto">
+        <div class="card-body p-3 p-sm-4">
 
-    <!-- Cart Header -->
-    <div class="cart-header">
+            <!-- Cart Header -->
+            <div class="cart-header">
 
-        <h1>My Cart</h1>
+                <h1>My Cart</h1>
 
-        <p>
-            Review and manage your selected products.
-        </p>
+                <p>
+                    Review and manage your selected products.
+                </p>
 
-    </div>
+            </div>
 
-    <div id="cart-message"></div>
-    <?php if (!empty($_SESSION['cart_message'])): ?>
-        <p class="alert alert-warning" role="status"><?= auth_escape($_SESSION['cart_message']) ?></p>
-        <?php unset($_SESSION['cart_message']); ?>
-    <?php endif; ?>
+            <div id="cart-message"></div>
+            <?php if (!empty($_SESSION['cart_message'])): ?>
+                <p class="alert alert-warning" role="status"><?= auth_escape($_SESSION['cart_message']) ?></p>
+                <?php unset($_SESSION['cart_message']); ?>
+            <?php endif; ?>
 
-    <?php if (empty($cart_items)): ?>
+            <?php if (empty($cart_items)): ?>
 
-        <!-- Empty Cart -->
-        <div class="cart-empty">
+                <!-- Empty Cart -->
+                <div class="cart-empty">
 
-            <i class="bi bi-cart-x fs-1"></i>
+                    <i class="bi bi-cart-x fs-1"></i>
 
-            <h3>Your cart is empty</h3>
+                    <h3>Your cart is empty</h3>
 
-            <p>Add products to start shopping.</p>
+                    <p>Add products to start shopping.</p>
 
-            <a href="<?= htmlspecialchars($shop_page_url) ?>"
-               class="btn btn-brand">
-                Browse Products
-            </a>
+                    <a href="<?= htmlspecialchars($shop_page_url) ?>"
+                       class="btn btn-brand">
+                        Browse Products
+                    </a>
 
-        </div>
+                </div>
 
-    <?php else: ?>
-
-        <!-- Cart Layout -->
-        <div class="row g-4 cart-layout">
-
-            <!-- LEFT: Shopping Cart -->
-            <div class="col-12 col-lg-8">
+            <?php else: ?>
 
                 <div class="cart-list-header">
 
@@ -178,8 +148,9 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
                             <div class="cart-quantity-section">
 
                                 <form method="POST"
-                                      action="update.php"
+                                      action="<?= $is_guest ? 'guest_update.php' : 'update.php' ?>"
                                       class="update-cart-form">
+                                    <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
 
                                     <input
                                         type="hidden"
@@ -222,7 +193,9 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
                         <div class="cart-product-actions">
 
                             <!-- Remove Product -->
-                            <form method="POST" action="remove.php">
+                            <form method="POST" action="<?= $is_guest ? 'guest_update.php' : 'remove.php' ?>">
+                                <input type="hidden" name="action" value="remove">
+                                <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
 
                                 <input
                                     type="hidden"
@@ -273,18 +246,13 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
 
                 </div>
 
-            </div>
-
-            <!-- RIGHT: Order Summary -->
-            <div class="col-12 col-lg-4">
-
-                <aside class="cart-order-summary">
+                <aside class="cart-order-summary mt-4" aria-labelledby="cart-summary-title">
 
                     <div class="cart-total-box">
 
-                        <h4 class="summary-title">
+                        <h2 class="summary-title" id="cart-summary-title">
                             Order Summary
-                        </h4>
+                        </h2>
 
                         <hr>
 
@@ -351,13 +319,12 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
 
                 </aside>
 
-            </div>
+            <?php endif; ?>
 
         </div>
+    </div>
 
-    <?php endif; ?>
-
-
+    <?php if (!$is_guest): ?>
     <!-- Remove Product Confirmation Modal -->
     <div class="modal fade"
          id="removeCartModal"
@@ -426,6 +393,7 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
     </div>
 
     <script src="../../assets/js/cart.js?v=1.0"></script>
+    <?php endif; ?>
 
 </main>
 
