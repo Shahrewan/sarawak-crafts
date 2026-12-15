@@ -22,7 +22,8 @@ if (!$is_post && isset($_GET['order'])) {
     $order_id = filter_var($_GET['order'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
     $find_order = $pdo->prepare(
         'SELECT o.order_number, o.order_status, o.subtotal_amount, o.shipping_fee, o.total_amount,
-                o.shipping_recipient, o.shipping_phone, o.shipping_address, o.shipping_carrier, p.payment_method
+                o.shipping_recipient, o.shipping_phone, o.shipping_address, o.shipping_carrier,
+                o.tracking_number, p.payment_method
          FROM orders o LEFT JOIN payments p ON p.order_id = o.order_id
          WHERE o.order_id = ? AND o.user_id = ?'
     );
@@ -158,6 +159,10 @@ require __DIR__ . '/../../includes/header.php';
                         </dd>
                         <dt>Delivery carrier</dt>
                         <dd><?= auth_escape($order['shipping_carrier'] ?? 'Not recorded') ?></dd>
+                        <?php if ($order['tracking_number'] !== null && $order['tracking_number'] !== ''): ?>
+                            <dt>Tracking number</dt>
+                            <dd class="text-break"><?= auth_escape($order['tracking_number']) ?></dd>
+                        <?php endif; ?>
                     </dl>
                 </section>
                 <section class="checkout-panel" aria-labelledby="receipt-summary">

@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../../auth/auth.php';
 $admin_user = auth_require_role('admin');
 require_once __DIR__ . '/../includes/order_workflow.php';
+require_once __DIR__ . '/../../notifications/data.php';
 
 $is_post = auth_form_is_post();
 header('Cache-Control: no-store');
@@ -55,8 +56,13 @@ if ($is_post) {
             if (strlen($notes) > 65535) {
                 throw new DomainException('Admin notes exceed the database text limit.');
             }
+            $tracking_number = $tracking === '' ? null : $tracking;
             $pdo->prepare('UPDATE orders SET tracking_number = ?, admin_notes = ? WHERE order_id = ?')
-                ->execute([$tracking === '' ? null : $tracking, $notes === '' ? null : $notes, $id]);
+                ->execute([$tracking_number, $notes === '' ? null : $notes, $id]);
+            if ($tracking_number !== null && $tracking_number !== $locked['tracking_number']
+                && in_array($locked['order_status'], ['Shipped', 'Completed'], true)) {
+                notification_record($pdo, (int) $locked['user_id'], $id, 'Tracking');
+            }
             $message = 'Order details saved.';
         } elseif ($action === 'advance' || $action === 'cancel') {
             $payment_query = $pdo->prepare('SELECT payment_status FROM payments WHERE order_id = ? FOR UPDATE');
@@ -82,6 +88,7 @@ if ($is_post) {
                 }
             }
             $pdo->prepare('UPDATE orders SET order_status = ? WHERE order_id = ?')->execute([$new_status, $id]);
+            notification_record($pdo, (int) $locked['user_id'], $id, $new_status);
             $pdo->prepare("INSERT INTO audit_logs (admin_id, action_type, target_table, target_id, old_value, new_value)
                 VALUES (?, 'ORDER_STATUS_CHANGE', 'orders', ?, ?, ?)")
                 ->execute([$admin_user['user_id'], $id, $old_status, $new_status]);

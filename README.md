@@ -8,6 +8,8 @@
 
 The defaults use MySQL on `127.0.0.1`, port `3306` or `3307`, with XAMPP's default `root` account. If your local MySQL credentials or port differ, copy `config/db.example.php` to `config/db.local.php` and fill in your local settings. Accounts registered on the hosted site are stored in its separate database.
 
+For an existing installation, import `database/migrations/007_notifications.sql` into the existing database before deploying the notification code. Fresh installations get the table from `database/schema.sql`. The member inbox receives new order updates from that point forward.
+
 ## Deploy to InfinityFree
 
 - The workflow publishes the upstream `kwsiewung/sarawak-crafts` repository. It runs on pushes to upstream `main` and can also be started manually there.
