@@ -14,7 +14,7 @@ $categories_url = $base_url . "modules/catalog/categories.php";
 $about_url = $base_url . "about.php";
 
 // Default cart quantity
-$cart_count = 0;
+$cart_count = array_sum($_SESSION['guest_cart'] ?? []);
 
 // Get total cart quantity for the logged-in user
 if ($account_user !== null) {

@@ -110,6 +110,9 @@ CREATE TABLE IF NOT EXISTS orders (
     ) NOT NULL,
 
     shipping_address VARCHAR(350) NOT NULL,
+    shipping_recipient VARCHAR(100) NULL,
+    shipping_phone VARCHAR(15) NULL,
+    shipping_carrier VARCHAR(50) NULL,
     tracking_number VARCHAR(100) NULL,
     admin_notes TEXT NULL,
     inventory_state ENUM('not_deducted', 'deducted', 'restored') NULL DEFAULT NULL,

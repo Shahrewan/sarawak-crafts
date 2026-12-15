@@ -1,0 +1,53 @@
+.account-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    padding: clamp(1.25rem, 4vw, 2.5rem);
+    border-radius: 1rem;
+    background: #163b33;
+    color: #fff;
+}
+
+.account-header i {
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.account-header h1 {
+    margin: 0;
+    color: inherit;
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+}
+
+.account-panel {
+    padding: clamp(1rem, 3vw, 2rem);
+    border: 1px solid #d5e2dc;
+    border-radius: 1rem;
+    background: #fff;
+}
+
+.account-settings {
+    background: #eff6f2;
+}
+
+.account-delete {
+    border-top: 1px solid #d5e2dc;
+}
+
+.account-delete summary {
+    cursor: pointer;
+}
+
+.account-save {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #23604f;
+    --bs-btn-border-color: #23604f;
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #163b33;
+    --bs-btn-hover-border-color: #163b33;
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #163b33;
+    --bs-btn-active-border-color: #163b33;
+    --bs-btn-focus-shadow-rgb: 35, 96, 79;
+}

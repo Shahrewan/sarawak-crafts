@@ -7,9 +7,12 @@
    1. Cart Header
    ======================================== */
 
+.cart-shell {
+    max-width: 46rem;
+}
+
 .cart-header {
-    text-align: center;
-    margin-bottom: 40px;
+    margin-bottom: 24px;
 }
 
 .cart-header h1 {
@@ -29,10 +32,6 @@
 /* ========================================
    2. Cart Layout
    ======================================== */
-
-.cart-layout {
-    align-items: flex-start;
-}
 
 .cart-list-header {
     display: flex;
@@ -328,13 +327,8 @@
    10. Order Summary
    ======================================== */
 
-.cart-order-summary {
-    position: sticky;
-    top: 24px;
-}
-
 .cart-total-box {
-    background: #fff;
+    background: #faf7f3;
 
     border: 1px solid #e8e4df;
     border-radius: 16px;
@@ -615,27 +609,6 @@
 
 /* ========================================
    15. Responsive - Tablet
-   ======================================== */
-
-@media (max-width: 991.98px) {
-
-    .cart-order-summary {
-        position: static;
-    }
-
-    .cart-total-box {
-        margin-top: 10px;
-    }
-
-    .cart-header {
-        margin-bottom: 30px;
-    }
-
-}
-
-
-/* ========================================
-   16. Responsive - Mobile
    ======================================== */
 
 @media (max-width: 575.98px) {
