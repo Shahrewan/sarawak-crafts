@@ -6,12 +6,9 @@ $module_css = "cart.css";
 require_once __DIR__ . '/../auth/auth.php';
 require_once __DIR__ . '/items.php';
 
-$user = auth_current_user();
-$is_guest = $user === null;
+$user = auth_shopper('cart');
 $pdo = auth_db();
-$cart_items = $is_guest
-    ? cart_guest_items($pdo, $_SESSION['guest_cart'] ?? [])
-    : cart_member_items($pdo, (int) $user['user_id']);
+$cart_items = cart_member_items($pdo, (int) $user['user_id']);
 
 require_once __DIR__ . '/../../includes/header.php';
 
@@ -148,7 +145,7 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
                             <div class="cart-quantity-section">
 
                                 <form method="POST"
-                                      action="<?= $is_guest ? 'guest_update.php' : 'update.php' ?>"
+                                      action="update.php"
                                       class="update-cart-form">
                                     <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
 
@@ -193,7 +190,7 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
                         <div class="cart-product-actions">
 
                             <!-- Remove Product -->
-                            <form method="POST" action="<?= $is_guest ? 'guest_update.php' : 'remove.php' ?>">
+                            <form method="POST" action="remove.php">
                                 <input type="hidden" name="action" value="remove">
                                 <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
 
@@ -324,7 +321,7 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
         </div>
     </div>
 
-    <?php if (!$is_guest): ?>
+
     <!-- Remove Product Confirmation Modal -->
     <div class="modal fade"
          id="removeCartModal"
@@ -393,7 +390,6 @@ $shop_page_url = $base_url . "modules/catalog/index.php";
     </div>
 
     <script src="../../assets/js/cart.js?v=1.0"></script>
-    <?php endif; ?>
 
 </main>
 

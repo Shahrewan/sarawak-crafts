@@ -8,8 +8,11 @@ const ADMIN_ORDER_STATUSES = [
 
 function admin_next_order_status(string $current, ?string $payment): ?string
 {
+    if ($payment !== 'Paid') {
+        return null;
+    }
     return match ($current) {
-        'Pending Payment' => $payment === 'Paid' ? 'Processing' : null,
+        'Pending Payment' => 'Confirmed',
         'Confirmed' => 'Processing',
         'Processing' => 'Shipped',
         'Shipped' => 'Completed',
@@ -22,6 +25,9 @@ function admin_order_cancel_reason(array $order, ?string $payment): ?string
     if (!in_array($order['order_status'], ['Pending Payment', 'Confirmed', 'Processing'], true)) {
         return 'Only orders awaiting payment or fulfilment can be cancelled.';
     }
+    if ($payment === 'Refunded') {
+        return 'Refunded orders require manual review.';
+    }
     if ($payment === 'Paid') {
         return 'Paid orders cannot be cancelled here because refunds are not supported.';
     }
@@ -32,7 +38,7 @@ function admin_order_cancel_reason(array $order, ?string $payment): ?string
 }
 
 // The caller must hold the order row lock and commit the status with stock.
-function admin_restore_order_stock(PDO $pdo, int $admin_id, int $order_id): void
+function admin_restore_order_stock(PDO $pdo, ?int $admin_id, int $order_id): void
 {
     $items = $pdo->prepare('SELECT product_id, quantity FROM order_items
         WHERE order_id = ? ORDER BY product_id, order_item_id FOR UPDATE');
@@ -58,6 +64,12 @@ function admin_restore_order_stock(PDO $pdo, int $admin_id, int $order_id): void
         if ($stock === false || (int) $stock < 0 || $quantity > ADMIN_MAX_STOCK - (int) $stock) {
             throw new DomainException('The stock adjustment would be invalid. No stock was restored.');
         }
-        admin_update_stock($pdo, $admin_id, $id, (int) $stock, (int) $stock + $quantity);
+        if ($admin_id !== null) {
+            admin_update_stock($pdo, $admin_id, $id, (int) $stock, (int) $stock + $quantity);
+        } else {
+            // A customer is not an audit_logs.admin_id.
+            $pdo->prepare('UPDATE products SET stock_quantity = stock_quantity + ? WHERE product_id = ?')
+                ->execute([$quantity, $id]);
+        }
     }
 }

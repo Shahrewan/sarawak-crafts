@@ -19,152 +19,18 @@ $footer_categories_url = $categories_url ?? ($footer_base_url . "modules/catalog
 $footer_about_url = $about_url ?? ($footer_base_url . "about.php");
 ?>
 
-<!-- Footer -->
-<footer class="site-footer mt-auto pt-5 pb-3">
-
-    <div class="container">
-
-        <div class="row g-4">
-
-            <!-- Brand Information -->
-            <div class="col-lg-4 col-md-6">
-
-                <h4 class="site-footer-brand">
-                    SarawakMart
-                </h4>
-
-                <p class="small">
-                    Local Products, Global Opportunities.
-                </p>
-
-                <p class="text-white-50 small">
-                    Discover the beauty of Sarawak through
-                    local craftsmanship, cultural heritage
-                    and unique handmade products.
-                </p>
-
-            </div>
-
-            <!-- Marketplace Links -->
-            <div class="col-lg-2 col-md-6">
-
-                <h6 class="fw-bold mb-3">Marketplace</h6>
-
-                <ul class="list-unstyled small">
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_home_url) ?>"
-                           class="text-white-50 text-decoration-none">
-                            Home
-                        </a>
-                    </li>
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_categories_url) ?>"
-                           class="text-white-50 text-decoration-none">
-                            Categories
-                        </a>
-                    </li>
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_shop_url) ?>"
-                           class="text-white-50 text-decoration-none">
-                            Shop All
-                        </a>
-                    </li>
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_about_url) ?>"
-                           class="text-white-50 text-decoration-none">
-                            About Us
-                        </a>
-                    </li>
-
-                </ul>
-
-            </div>
-
-            <!-- Customer & Seller Support -->
-            <div class="col-lg-3 col-md-6">
-
-                <h6 class="fw-bold mb-3">Support &amp; Accounts</h6>
-
-                <ul class="list-unstyled small">
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_base_url) ?>modules/auth/profile.php"
-                           class="text-white-50 text-decoration-none">
-                            My Account
-                        </a>
-                    </li>
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_base_url) ?>modules/cart/index.php"
-                           class="text-white-50 text-decoration-none">
-                            Shopping Cart
-                        </a>
-                    </li>
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_about_url) ?>#delivery"
-                           class="text-white-50 text-decoration-none">
-                            Nationwide &amp; Sarawak Delivery
-                        </a>
-                    </li>
-
-                    <li class="mb-2">
-                        <a href="<?= htmlspecialchars($footer_about_url) ?>#artisans"
-                           class="text-white-50 text-decoration-none">
-                            Verified Local Artisans
-                        </a>
-                    </li>
-
-                </ul>
-
-            </div>
-
-            <!-- Contact Information -->
-            <div class="col-lg-3 col-md-6">
-
-                <h6 class="fw-bold mb-3">Contact Us</h6>
-
-                <p class="small text-white-50 mb-2">
-                    <i class="bi bi-geo-alt me-2"></i>
-                    Kuching, Sarawak, Malaysia
-                </p>
-
-                <p class="small text-white-50 mb-2">
-                    <i class="bi bi-envelope me-2"></i>
-                    support@sarawakmart.my
-                </p>
-
-                <p class="small text-white-50 mb-0">
-                    <i class="bi bi-clock me-2"></i>
-                    Mon–Fri, 9:00 AM – 6:00 PM (MYT)
-                </p>
-
-            </div>
-
-        </div>
-
-        <hr class="border-secondary mt-4">
-
-        <!-- Copyright -->
-        <div class="text-center small text-white-50">
-
-            <p class="mb-1">
-                &copy; <?= date("Y") ?> SarawakMart.
-                All Rights Reserved.
-            </p>
-
-            <p class="mb-0">
-                Made with pride in Sarawak, Malaysia.
-            </p>
-
-        </div>
-
+<footer class="site-footer mt-auto py-4">
+    <div class="container d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <span class="site-footer-brand">SarawakMart</span>
+        <nav aria-label="Footer" class="d-flex flex-wrap gap-3 small">
+            <a class="text-light" href="<?= htmlspecialchars($footer_home_url) ?>">Home</a>
+            <a class="text-light" href="<?= htmlspecialchars($footer_categories_url) ?>">Categories</a>
+            <a class="text-light" href="<?= htmlspecialchars($footer_shop_url) ?>">Shop All</a>
+            <a class="text-light" href="<?= htmlspecialchars($footer_about_url) ?>">About Us</a>
+            <a class="text-light" href="<?= htmlspecialchars($footer_base_url) ?>modules/auth/profile.php">My Account</a>
+            <a class="text-light" href="<?= htmlspecialchars($footer_base_url) ?>modules/cart/index.php">Cart</a>
+        </nav>
     </div>
-
 </footer>
 
 <!-- Bootstrap JavaScript -->

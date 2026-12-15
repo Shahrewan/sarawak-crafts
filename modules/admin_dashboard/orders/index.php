@@ -18,7 +18,7 @@ $url = $base_url . 'modules/admin_dashboard/orders/index.php';
 $escape = static fn($value): string => auth_escape((string) $value);
 $filters = [];
 $errors = [];
-foreach (['search', 'status', 'from', 'to'] as $key) {
+foreach (['search', 'payment', 'status', 'from', 'to'] as $key) {
     $filters[$key] = is_string($_GET[$key] ?? null) ? trim($_GET[$key]) : '';
 }
 $valid_date = static function (string $date): bool {
@@ -38,6 +38,10 @@ if ($filters['status'] !== '' && !in_array($filters['status'], ADMIN_ORDER_STATU
     $errors[] = 'Choose a valid order status.';
 }
 
+$payment_options = ['Pending', 'Paid', 'Failed', 'Refunded'];
+if ($filters['payment'] !== '' && !in_array($filters['payment'], $payment_options, true)) {
+    $errors[] = 'Choose a valid payment status.';
+}
 $orders = [];
 if (!$errors) {
     $conditions = [];
@@ -49,6 +53,10 @@ if (!$errors) {
     if ($filters['status'] !== '') {
         $conditions[] = 'o.order_status = ?';
         $bindings[] = $filters['status'];
+    }
+    if ($filters['payment'] !== '') {
+        $conditions[] = 'EXISTS (SELECT 1 FROM payments pay WHERE pay.order_id = o.order_id AND pay.payment_status = ?)';
+        $bindings[] = $filters['payment'];
     }
     if ($filters['from'] !== '') {
         $conditions[] = 'o.created_at >= ?';
@@ -92,6 +100,15 @@ require __DIR__ . '/../includes/layout_header.php';
                 <option value="">All statuses</option>
                 <?php foreach (ADMIN_ORDER_STATUSES as $status): ?>
                     <option value="<?= $escape($status) ?>" <?= $filters['status'] === $status ? 'selected' : '' ?>><?= $escape($status) ?></option>
+                <?php endforeach; ?>
+            </select>
+        </div>
+        <div class="col-sm-6 col-xl">
+            <label for="payment-status" class="form-label">Payment</label>
+            <select id="payment-status" name="payment" class="form-select">
+                <option value="">All payments</option>
+                <?php foreach ($payment_options as $payment): ?>
+                    <option <?= $filters['payment'] === $payment ? 'selected' : '' ?>><?= $escape($payment) ?></option>
                 <?php endforeach; ?>
             </select>
         </div>

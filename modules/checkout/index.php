@@ -5,36 +5,16 @@ require_once __DIR__ . '/../auth/profile_validation.php';
 require_once __DIR__ . '/../cart/items.php';
 require_once __DIR__ . '/place_order.php';
 
-$user = auth_current_user();
-if ($user === null) {
-    auth_redirect('modules/auth/login.php?next=checkout');
-}
-if ($user['role'] !== 'member') {
-    http_response_code(403);
-    exit('Checkout is available to members only.');
-}
+$user = auth_shopper('checkout');
+checkout_require_schema(auth_db());
 
 $is_post = auth_form_is_post();
 $pdo = auth_db();
 $user_id = (int) $user['user_id'];
-$order = null;
 if (!$is_post && isset($_GET['order'])) {
-    $order_id = filter_var($_GET['order'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-    $find_order = $pdo->prepare(
-        'SELECT o.order_number, o.order_status, o.subtotal_amount, o.shipping_fee, o.total_amount,
-                o.shipping_recipient, o.shipping_phone, o.shipping_address, o.shipping_carrier, p.payment_method
-         FROM orders o LEFT JOIN payments p ON p.order_id = o.order_id
-         WHERE o.order_id = ? AND o.user_id = ?'
-    );
-    $find_order->execute([$order_id ?: 0, $user_id]);
-    $order = $find_order->fetch();
-    if (!$order) {
-        http_response_code(404);
-        exit('Order not found.');
-    }
+    auth_redirect('modules/orders/index.php?id=' . (int) $_GET['order']);
 }
-
-$items = $order ? [] : cart_member_items($pdo, $user_id);
+$items = cart_member_items($pdo, $user_id);
 $review = checkout_review($items);
 $fields = ['full_name', 'contact_number', 'address_line', 'postcode', 'city', 'state'];
 $delivery = array_intersect_key($user, array_flip($fields));
@@ -42,7 +22,7 @@ $carrier_key = array_key_first(CHECKOUT_CARRIERS);
 $payment_key = array_key_first(CHECKOUT_PAYMENTS);
 $errors = [];
 $draft = $_SESSION['checkout_preview'] ?? null;
-if (!$is_post && !$order && ($draft['user_id'] ?? null) === $user_id) {
+if (!$is_post && ($draft['user_id'] ?? null) === $user_id) {
     $delivery = $draft['delivery'];
     $carrier_key = $draft['carrier'];
     $payment_key = $draft['payment'];
@@ -96,13 +76,12 @@ foreach ($items as $item) {
 $shipping = CHECKOUT_CARRIERS[$carrier_key]['fee'] ?? 0;
 $notice = $_SESSION['cart_message'] ?? '';
 unset($_SESSION['cart_message']);
-$page_title = $order ? 'Order details' : 'Checkout';
+$page_title = 'Checkout';
 $module_css = 'checkout.css';
 require __DIR__ . '/../../includes/header.php';
 ?>
 
 <main class="container checkout">
-    <?php if (!$order): ?>
         <div class="checkout-heading">
             <?php if ($items): ?>
                 <a class="checkout-back" href="../cart/index.php"><i class="bi bi-arrow-left" aria-hidden="true"></i> Back to cart</a>
@@ -112,9 +91,9 @@ require __DIR__ . '/../../includes/header.php';
                 <p>Review your delivery details before continuing to payment.</p>
             <?php endif; ?>
         </div>
-    <?php endif; ?>
+
     <?php if ($notice !== ''): ?>
-        <p class="alert alert-info" role="status"><?= auth_escape($notice) ?></p>
+        <p class="alert alert-info" role="status"><?= auth_escape($notice) ?> <a href="../orders/index.php">My Orders</a></p>
     <?php endif; ?>
     <?php if ($errors): ?>
         <div class="alert alert-danger" role="alert">
@@ -126,67 +105,7 @@ require __DIR__ . '/../../includes/header.php';
         </div>
     <?php endif; ?>
 
-    <?php if ($order): ?>
-        <?php $is_confirmed = $order['order_status'] === 'Confirmed'; ?>
-        <div class="checkout-receipt">
-            <header class="checkout-receipt-header">
-                <div class="checkout-receipt-icon">
-                    <i class="bi <?= $is_confirmed ? 'bi-check-lg' : 'bi-receipt' ?>" aria-hidden="true"></i>
-                </div>
-                <div class="checkout-receipt-heading">
-                    <h1><?= $is_confirmed ? 'Your order is confirmed' : 'Order details' ?></h1>
-                    <p><span>Order number</span> <strong><?= auth_escape($order['order_number']) ?></strong></p>
-                </div>
-                <?php if (!$is_confirmed): ?>
-                    <p class="checkout-receipt-status">Status <strong><?= auth_escape($order['order_status']) ?></strong></p>
-                <?php endif; ?>
-            </header>
-
-            <div class="checkout-receipt-details">
-                <section class="checkout-panel" aria-labelledby="receipt-delivery">
-                    <h2 class="checkout-section-title" id="receipt-delivery"><i class="bi bi-truck" aria-hidden="true"></i> Delivery details</h2>
-                    <dl class="checkout-receipt-delivery">
-                        <dt>Deliver to</dt>
-                        <dd>
-                            <?php if (!empty($order['shipping_recipient'])): ?>
-                                <strong><?= auth_escape($order['shipping_recipient']) ?></strong><br>
-                            <?php endif; ?>
-                            <?= nl2br(auth_escape($order['shipping_address'] ?? '')) ?>
-                            <?php if (!empty($order['shipping_phone'])): ?>
-                                <br><?= auth_escape($order['shipping_phone']) ?>
-                            <?php endif; ?>
-                        </dd>
-                        <dt>Delivery carrier</dt>
-                        <dd><?= auth_escape($order['shipping_carrier'] ?? 'Not recorded') ?></dd>
-                    </dl>
-                </section>
-                <section class="checkout-panel" aria-labelledby="receipt-summary">
-                    <h2 class="checkout-section-title" id="receipt-summary"><i class="bi bi-receipt" aria-hidden="true"></i> Order summary</h2>
-                    <dl class="checkout-totals mb-0">
-                        <div>
-                            <dt>Subtotal</dt>
-                            <dd>RM <?= number_format((float) $order['subtotal_amount'], 2) ?></dd>
-                        </div>
-                        <div>
-                            <dt>Shipping</dt>
-                            <dd>RM <?= number_format((float) $order['shipping_fee'], 2) ?></dd>
-                        </div>
-                        <div>
-                            <dt>Payment method</dt>
-                            <dd class="checkout-payment-method"><?= auth_escape($order['payment_method'] ?? 'Not recorded') ?></dd>
-                        </div>
-                        <div class="checkout-total">
-                            <dt>Order total</dt>
-                            <dd>RM <?= number_format((float) $order['total_amount'], 2) ?></dd>
-                        </div>
-                    </dl>
-                </section>
-            </div>
-            <a class="btn btn-brand checkout-receipt-action" href="../catalog/index.php">
-                Continue shopping <i class="bi bi-arrow-right" aria-hidden="true"></i>
-            </a>
-        </div>
-    <?php elseif (!$items): ?>
+    <?php if (!$items): ?>
         <div class="checkout-panel checkout-result">
             <p>Your cart is empty.</p>
             <a class="btn btn-brand" href="../catalog/index.php">Browse products</a>
@@ -204,6 +123,7 @@ require __DIR__ . '/../../includes/header.php';
                             Edit address
                         </button>
                     </div>
+                    <p class="text-break"><?= auth_escape($user['email']) ?></p>
                     <div id="shipping-preview" class="checkout-address" hidden>
                         <p class="fw-semibold mb-1" id="shipping-recipient"></p>
                         <p class="text-muted mb-1" id="shipping-phone"></p>
@@ -294,7 +214,7 @@ require __DIR__ . '/../../includes/header.php';
                             </span>
                             <span class="checkout-item-name">
                                 <?= auth_escape($item['product_name']) ?>
-                                <small class="d-block text-muted">Quantity <?= (int) $item['quantity'] ?></small>
+                                <small class="d-block text-muted"><?= (int) $item['quantity'] ?> × RM <?= auth_escape($item['price']) ?></small>
                                 <?php if (!(int) $item['is_available'] || (int) $item['quantity'] < 1
                                     || $quantities[$item['product_id']] > (int) $item['stock_quantity']): ?>
                                     <small class="d-block text-danger">Review availability in your cart.</small>

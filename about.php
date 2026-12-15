@@ -1,197 +1,56 @@
 <?php
 
 $page_title = "About Us";
-$module_css = "catalog.css";
+$module_css = "about.css";
 
 require_once __DIR__ . "/config/db.php";
 require_once __DIR__ . "/includes/header.php";
 
-$about_url = $base_url . "about.php";
-$shop_url = $base_url . "modules/catalog/index.php";
-
-$featured_artisans = [
-    [
-        "name" => "Dayang Anyi Crafts",
-        "district" => "Kapit & Kuching, Sarawak",
-        "specialty" => "Handwoven Pua Kumbu & Traditional Textiles",
-        "badge" => "Verified Local Artisan",
-        "bio" => "Weaving traditional Sarawakian patterns with care while connecting heritage textiles directly to buyers."
-    ],
-    [
-        "name" => "Borneo Clay & Timber Studio",
-        "district" => "Serian & Kuching, Sarawak",
-        "specialty" => "Handcrafted Pottery & Wood Carvings",
-        "badge" => "Verified Local Artisan",
-        "bio" => "Crafting functional ceramics and carved wood pieces shaped by local traditions and everyday living."
-    ],
-    [
-        "name" => "Kenanga Beading Collective",
-        "district" => "Miri, Sarawak",
-        "specialty" => "Traditional Beadwork & Heritage Accessories",
-        "badge" => "Verified Local Artisan",
-        "bio" => "Preserving intricate beadwork techniques and supporting makers across northern Sarawak."
-    ]
-];
 ?>
-
-<main class="container catalog-home my-4">
-
-    <!-- ==================== MAIN OUR STORY HERO ==================== -->
-    <section id="story" class="catalog-hero mb-5">
-        <div class="row align-items-center g-4">
-            <div class="col-lg-7">
-                <span class="d-inline-block fw-bold text-uppercase mb-2"
-                      style="font-size: 1.35rem; letter-spacing: 0.08em; color: #F7D47A;">
-                    Our Story
-                </span>
-
-                <h2 class="hero-title" style="font-size: clamp(1.85rem, 3.4vw, 2.75rem); line-height: 1.15;">
-                    Connecting Culture<br>
-                    and Commerce.
-                </h2>
-
-                <p class="hero-description">
-                    SarawakMart is a dedicated online marketplace created to celebrate
-                    Sarawak's rich cultural heritage, support local artisans, and bring
-                    authentic handmade crafts to customers across Malaysia and beyond.
-                </p>
-
-                <!-- Highlighted Slogan -->
-                <div class="my-3 ps-3 py-1"
-                     style="border-left: 3px solid #F7D47A;">
-                    <span class="d-block text-uppercase small"
-                          style="letter-spacing: 0.1em; color: rgba(255, 248, 231, 0.75);">
-                        Guiding Motto
-                    </span>
-                    <strong class="fs-5" style="color: #FFE08A;">
-                        &ldquo;Local Products, Global Opportunities.&rdquo;
-                    </strong>
-                </div>
-
-                <div class="d-flex flex-wrap gap-2 mt-4">
-                    <a href="<?= htmlspecialchars($shop_url) ?>" class="btn btn-accent">
-                        Explore Crafts
-                        <i class="bi bi-arrow-right ms-2"></i>
-                    </a>
-                    <a href="#artisans" class="btn btn-outline-light">
-                        Meet Local Artisans
-                    </a>
-                </div>
-            </div>
-
-            <div class="col-lg-5">
-                <div class="p-4 p-md-5 rounded-4"
-                     style="
-                         background: rgba(255, 248, 231, 0.1);
-                         border: 1px solid rgba(255, 248, 231, 0.25);
-                         backdrop-filter: blur(4px);
-                     ">
-                    <span class="d-inline-block text-uppercase fw-bold small mb-2"
-                          style="letter-spacing: 0.1em; color: #F7D47A;">
-                        Our Mission
-                    </span>
-
-                    <p class="mb-3" style="color: #FFF8E7; line-height: 1.65;">
-                        Empowering Sarawakian makers and small businesses with a clear,
-                        accessible digital storefront while keeping traditional artistry at
-                        the heart of every listing.
-                    </p>
-
-                </div>
-            </div>
+<main class="container about-page">
+    <section id="story" class="about-story" aria-labelledby="about-title">
+        <div class="about-brand">
+            <img src="<?= htmlspecialchars($base_url) ?>assets/images/brand/logo-icon.png"
+                 width="813" height="681" alt="">
+            <h1 id="about-title">
+                <span class="visually-hidden">About </span>
+                <img src="<?= htmlspecialchars($base_url) ?>assets/images/brand/logo-withoutSlogan.png"
+                     width="1142" height="149" alt="SarawakMart">
+            </h1>
+            <p>Local Products, Global Opportunities.</p>
+        </div>
+        <div class="about-purpose">
+            <h2>Why we built SarawakMart</h2>
+            <p>We want people to discover products from Sarawak wherever they live.
+                Our goal is to make each step clear, from finding a local product to
+                checking delivery costs and following an order.</p>
+            <p>We built SarawakMart as a university group project to learn how an online
+                shop works for both customers and the team managing stock and orders.</p>
         </div>
     </section>
 
-    <!-- ==================== DELIVERY ==================== -->
-    <section id="delivery" class="catalog-section">
-        <div class="section-heading">
-            <h2>Nationwide &amp; Sarawak Delivery</h2>
-            <p>
-                Thoughtful packaging and reliable shipping from Sarawak to your doorstep.
-            </p>
+    <section class="about-features" aria-labelledby="features-title">
+        <div class="about-heading">
+            <h2 id="features-title">What you can do here</h2>
+            <a class="btn btn-brand" href="<?= htmlspecialchars($shop_url) ?>">Browse products</a>
         </div>
-
         <div class="row g-4">
             <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm p-4">
-                    <span class="badge bg-dark align-self-start mb-2">Kuching &amp; Samarahan</span>
-                    <h3 class="h5">Local &amp; Nearby Delivery</h3>
-                    <p class="text-muted small mb-2">Estimated arrival: 1–2 working days</p>
-                    <p class="small mb-0">
-                        Fast local dispatch and cushioned protective wrapping tailored for
-                        ceramics, clayware, and delicate carved pieces.
-                    </p>
-                </div>
+                <h3><i class="bi bi-search" aria-hidden="true"></i>Explore freely</h3>
+                <p>Search by name or browse categories without signing in.</p>
             </div>
-
             <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm p-4">
-                    <span class="badge bg-dark align-self-start mb-2">Across Sarawak</span>
-                    <h3 class="h5">Regional Division Shipping</h3>
-                    <p class="text-muted small mb-2">Estimated arrival: 2–5 working days</p>
-                    <p class="small mb-0">
-                        Tracked parcel delivery connecting makers and buyers across Kuching,
-                        Sibu, Bintulu, Miri, and neighboring communities.
-                    </p>
-                </div>
+                <h3><i class="bi bi-cart3" aria-hidden="true"></i>Review your total</h3>
+                <p>Compare delivery fees and see your full total before placing an order.</p>
             </div>
-
             <div class="col-md-4">
-                <div class="card h-100 border-0 shadow-sm p-4">
-                    <span class="badge bg-dark align-self-start mb-2">Sabah &amp; Semenanjung</span>
-                    <h3 class="h5">Nationwide Malaysia Delivery</h3>
-                    <p class="text-muted small mb-2">Estimated arrival: 4–7 working days</p>
-                    <p class="small mb-0">
-                        Secure multi-layer packing and tracked courier options bringing
-                        authentic Sarawak crafts across the country.
-                    </p>
-                </div>
+                <h3><i class="bi bi-receipt" aria-hidden="true"></i>Follow your orders</h3>
+                <p>Open My Orders to check progress, revisit past purchases or print a receipt.</p>
             </div>
         </div>
+        <p class="about-note"><i class="bi bi-info-circle" aria-hidden="true"></i>
+            Payments and deliveries are simulated for this university project.</p>
     </section>
-
-    <!-- ==================== VERIFIED ARTISANS ==================== -->
-    <section id="artisans" class="catalog-section">
-        <div class="section-heading">
-            <h2>Verified Local Artisans</h2>
-            <p>
-                Celebrating the makers, weavers, and craftspeople behind SarawakMart.
-            </p>
-        </div>
-
-        <div class="row g-4">
-            <?php foreach ($featured_artisans as $artisan): ?>
-                <div class="col-md-4">
-                    <div class="card h-100 border-0 shadow-sm p-4">
-                        <span class="badge bg-success align-self-start mb-2">
-                            <?= htmlspecialchars($artisan["badge"]) ?>
-                        </span>
-                        <h3 class="h5 mb-1"><?= htmlspecialchars($artisan["name"]) ?></h3>
-                        <p class="small text-muted mb-2">
-                            <i class="bi bi-geo-alt me-1"></i>
-                            <?= htmlspecialchars($artisan["district"]) ?>
-                        </p>
-                        <p class="small fw-semibold mb-2">
-                            <?= htmlspecialchars($artisan["specialty"]) ?>
-                        </p>
-                        <p class="small text-muted mb-0">
-                            <?= htmlspecialchars($artisan["bio"]) ?>
-                        </p>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-        </div>
-
-        <div class="text-center mt-4">
-            <a href="<?= htmlspecialchars($shop_url) ?>" class="btn btn-brand">
-                Browse All Products
-                <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-        </div>
-    </section>
-
 </main>
 
-<?php
-require_once __DIR__ . "/includes/footer.php";
-?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>
