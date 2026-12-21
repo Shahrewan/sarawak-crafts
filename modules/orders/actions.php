@@ -39,9 +39,11 @@ function customer_order_action(PDO $pdo, int $uid, int $id, string $action): voi
             $pdo->prepare("UPDATE orders SET order_status = 'Cancelled' WHERE order_id = ?")->execute([$id]);
             $pdo->prepare("UPDATE payments SET payment_status = 'Failed' WHERE order_id = ? AND payment_status = 'Pending'")
                 ->execute([$id]);
+            notification_record($pdo, $uid, $id, 'Cancelled');
             $event = 'Order cancelled';
         } elseif ($action === 'pay' && customer_can_pay($order)) {
             checkout_retry($pdo, $order);
+            notification_record($pdo, $uid, $id, 'Confirmed');
             $event = 'Payment received and order confirmed';
         } else {
             throw new DomainException('This action is no longer available.');

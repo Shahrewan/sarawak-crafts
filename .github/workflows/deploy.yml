@@ -28,7 +28,7 @@ jobs:
         run: |
           mkdir -p deployment/config
 
-          cp index.php deployment/
+          cp index.php about.php deployment/
           cp -r assets deployment/
           cp -r includes deployment/
           cp -r modules deployment/
