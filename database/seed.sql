@@ -4,7 +4,7 @@
 SET NAMES utf8mb4;
 START TRANSACTION;
 SET @qa_load = 0;
-SET @qa_load = IF(BINARY DATABASE() = BINARY 'sarawak_crafts_test'
+SET @qa_load = IF(BINARY DATABASE() = BINARY 'sarawak_crafts'
     AND NOT EXISTS (SELECT 1 FROM users)
     AND NOT EXISTS (SELECT 1 FROM categories)
     AND NOT EXISTS (SELECT 1 FROM products)
@@ -70,45 +70,45 @@ SELECT * FROM (
 -- products (20)
 INSERT INTO products (product_id, category_id, product_name, description, price, stock_quantity, image_path, is_available, created_at, updated_at)
 SELECT * FROM (
-    SELECT 1 AS product_id, 1 AS category_id, 'Pua Kumbu Heritage' AS product_name, 'Traditional Iban woven textile.' AS description, 199 AS price, 10 AS stock_quantity, 'uploads/products/pua1.png' AS image_path, 1 AS is_available, @signup AS created_at, @signup AS updated_at
+    SELECT 1 AS product_id, 1 AS category_id, 'Pua Kumbu Heritage' AS product_name, 'A traditional Iban woven textile featuring heritage-inspired patterns, ideal for displaying as a decorative accent.' AS description, 199 AS price, 10 AS stock_quantity, 'uploads/products/pua1.png' AS image_path, 1 AS is_available, @signup AS created_at, @signup AS updated_at
     UNION ALL
-    SELECT 2, 1, 'Pua Kumbu Sunrise Pattern', 'Handwoven textile with sunrise motif.', 210, 8, 'uploads/products/pua2.png', 1, @signup, @signup
+    SELECT 2, 1, 'Pua Kumbu Sunrise Pattern', 'A handwoven textile featuring a sunrise-inspired motif that brings warmth and colour to interior spaces.', 210, 8, 'uploads/products/pua2.png', 1, @signup, @signup
     UNION ALL
-    SELECT 3, 1, 'Pua Kumbu River Motif', 'Inspired by Sarawak rivers.', 205, 12, 'uploads/products/pua3.png', 0, @signup, @signup
+    SELECT 3, 1, 'Pua Kumbu River Motif', 'A decorative Pua Kumbu textile featuring patterns inspired by the rivers and natural landscapes of Sarawak.', 205, 12, 'uploads/products/pua3.png', 0, @signup, @signup
     UNION ALL
-    SELECT 4, 1, 'Pua Kumbu Traditional Red', 'Classic red pua kumbu design.', 220, 5, 'uploads/products/pua4.png', 1, @signup, @signup
+    SELECT 4, 1, 'Pua Kumbu Traditional Red', 'A classic red Pua Kumbu textile with traditional geometric patterns, suitable for display or decorative styling.', 220, 5, 'uploads/products/pua4.png', 1, @signup, @signup
     UNION ALL
-    SELECT 5, 1, 'Pua Kumbu Festival Edition', 'Special festival pattern.', 250, 4, 'uploads/products/pua5.png', 1, @signup, @signup
+    SELECT 5, 1, 'Pua Kumbu Festival Edition', 'A festive Pua Kumbu textile featuring striking traditional patterns and rich colours for special occasions or display.', 250, 4, 'uploads/products/pua5.png', 1, @signup, @signup
     UNION ALL
-    SELECT 6, 2, 'Traditional Beaded Necklace', 'Handmade bead necklace.', 45, 20, 'uploads/products/bead1.png', 1, @signup, @signup
+    SELECT 6, 2, 'Traditional Beaded Necklace', 'A handmade beaded necklace featuring decorative patterns inspired by Sarawak craft traditions, ideal for accessorising.', 45, 20, 'uploads/products/bead1.png', 1, @signup, @signup
     UNION ALL
-    SELECT 7, 2, 'Dayak Beaded Bracelet', 'Traditional Dayak bracelet.', 30, 25, 'uploads/products/bead2.png', 1, @signup, @signup
+    SELECT 7, 2, 'Dayak Beaded Bracelet', 'A traditional Dayak-inspired beaded bracelet that adds a colourful cultural accent to everyday outfits.', 30, 25, 'uploads/products/bead2.png', 1, @signup, @signup
     UNION ALL
-    SELECT 8, 2, 'Handmade Bead Earrings', 'Colorful handmade earrings.', 25, 30, 'uploads/products/bead3.png', 1, @signup, @signup
+    SELECT 8, 2, 'Handmade Bead Earrings', 'A pair of handmade bead earrings featuring colourful decorative patterns, suitable for casual or festive outfits.', 25, 30, 'uploads/products/bead3.png', 1, @signup, @signup
     UNION ALL
-    SELECT 9, 2, 'Sarawak Bead Keychain', 'Decorative keychain.', 15, 40, 'uploads/products/bead4.png', 1, @signup, @signup
+    SELECT 9, 2, 'Sarawak Bead Keychain', 'A decorative beaded keychain inspired by Sarawak craft traditions, suitable for keys, bags or small gifts.', 15, 40, 'uploads/products/bead4.png', 1, @signup, @signup
     UNION ALL
-    SELECT 10, 2, 'Traditional Bead Brooch', 'Traditional bead brooch.', 28, 18, 'uploads/products/bead5.png', 1, @signup, @signup
+    SELECT 10, 2, 'Traditional Bead Brooch', 'A traditional bead brooch with decorative detailing, ideal for adding a colourful accent to clothing or accessories.', 28, 18, 'uploads/products/bead5.png', 1, @signup, @signup
     UNION ALL
-    SELECT 11, 3, 'Wooden Hornbill Sculpture', 'Hornbill wood carving.', 120, 6, 'uploads/products/wood1.png', 1, @signup, @signup
+    SELECT 11, 3, 'Wooden Hornbill Sculpture', 'A decorative wooden sculpture depicting the hornbill, an iconic symbol of Sarawak, suitable for home display.', 120, 6, 'uploads/products/wood1.png', 1, @signup, @signup
     UNION ALL
-    SELECT 12, 3, 'Traditional Wooden Shield', 'Decorative tribal shield.', 180, 1, 'uploads/products/wood2.png', 1, @signup, @signup
+    SELECT 12, 3, 'Traditional Wooden Shield', 'A decorative wooden shield featuring traditional-inspired carved patterns, ideal as a cultural display piece.', 180, 1, 'uploads/products/wood2.png', 1, @signup, @signup
     UNION ALL
-    SELECT 13, 3, 'Engraved Bamboo Ornament', 'Handcrafted bamboo decor.', 40, 15, 'uploads/products/wood3.png', 1, @signup, @signup
+    SELECT 13, 3, 'Engraved Bamboo Ornament', 'A handcrafted bamboo ornament with engraved decorative patterns, suitable for adding a natural accent to interiors.', 40, 15, 'uploads/products/wood3.png', 1, @signup, @signup
     UNION ALL
-    SELECT 14, 3, 'Wood Carved Tribal Mask', 'Traditional decorative mask.', 95, 0, 'uploads/products/wood4.png', 1, @signup, @signup
+    SELECT 14, 3, 'Wood Carved Tribal Mask', 'A carved wooden mask featuring traditional-inspired decorative details, suitable for wall or shelf display.', 95, 0, 'uploads/products/wood4.png', 1, @signup, @signup
     UNION ALL
-    SELECT 15, 3, 'Handcrafted Wooden Keyholder', 'Wooden key holder.', 35, 20, 'uploads/products/wood5.png', 1, @signup, @signup
+    SELECT 15, 3, 'Handcrafted Wooden Keyholder', 'A handcrafted wooden keyholder with decorative carved patterns and hooks for organising everyday keys.', 35, 20, 'uploads/products/wood5.png', 1, @signup, @signup
     UNION ALL
-    SELECT 16, 4, 'Traditional Clay Pot', 'Handmade clay pot.', 55, 12, 'uploads/products/pot1.png', 1, @signup, @signup
+    SELECT 16, 4, 'Traditional Clay Pot', 'A handmade clay pot featuring traditional-inspired decorative details, suitable for display and home styling.', 55, 12, 'uploads/products/pot1.png', 1, @signup, @signup
     UNION ALL
-    SELECT 17, 4, 'Decorative Pottery Vase', 'Traditional vase.', 65, 9, 'uploads/products/pot2.png', 1, @signup, @signup
+    SELECT 17, 4, 'Decorative Pottery Vase', 'A decorative pottery vase featuring intricate patterns, ideal for adding a traditional accent to interior spaces.', 65, 9, 'uploads/products/pot2.png', 1, @signup, @signup
     UNION ALL
-    SELECT 18, 4, 'Ceramic Serving Bowl', 'Craft ceramic bowl.', 38, 3, 'uploads/products/pot3.png', 1, @signup, @signup
+    SELECT 18, 4, 'Ceramic Serving Bowl', 'A ceramic serving bowl featuring traditional-inspired decorative patterns, combining a classic shape with an artistic finish.', 38, 3, 'uploads/products/pot3.png', 1, @signup, @signup
     UNION ALL
-    SELECT 19, 4, 'Handcrafted Flower Pot', 'Pottery flower pot.', 42, 0, 'uploads/products/pot4.png', 1, @signup, @signup
+    SELECT 19, 4, 'Handcrafted Flower Pot', 'A handcrafted pottery flower pot with geometric decorative patterns, ideal for displaying plants and enhancing interior spaces.', 42, 0, 'uploads/products/pot4.png', 1, @signup, @signup
     UNION ALL
-    SELECT 20, 4, 'Traditional Water Jug', 'Ceramic water jug.', 75, 10, 'uploads/products/pot5.png', 0, @signup, @signup
+    SELECT 20, 4, 'Traditional Water Jug', 'A traditional-style ceramic water jug with a decorative finish, suitable for display as a pottery accent.', 75, 10, 'uploads/products/pot5.png', 0, @signup, @signup
 ) AS fixture WHERE @qa_load = 1;
 
 -- carts (10)
