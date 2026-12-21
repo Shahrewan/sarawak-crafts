@@ -46,6 +46,7 @@ if ($is_post) {
 
     if (!$errors) {
         try {
+            // Keep the stock adjustment and its history together.
             $pdo->beginTransaction();
             $lock = $pdo->prepare('SELECT stock_quantity FROM products WHERE product_id = ? FOR UPDATE');
             $lock->execute([$product_id]);
@@ -58,6 +59,7 @@ if ($is_post) {
             $stock = (int) $stock;
             $product['stock_quantity'] = $stock;
 
+            // Check for another edit before replacing a stock count.
             if ($operation === 'set' && $stock !== $expected_stock) {
                 throw new DomainException('Stock changed since this form was opened. Review the current quantity and try again.');
             }

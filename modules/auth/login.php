@@ -28,6 +28,7 @@ if ($is_post && auth_post_string('action') === 'browse') {
     auth_redirect('modules/catalog/index.php');
 }
 
+// Finish sign-in and handle any cart action saved before login.
 function auth_finish_login(string $role): never
 {
     $next = $_SESSION['login_next'] ?? '';
@@ -67,6 +68,7 @@ if ($is_post) {
 
         // Run bcrypt for unknown and suspended accounts too.
         $password_hash = $user['password_hash'] ?? '$2y$12$BeYaYQ4fvUmZTHb62qwhDOOUFW9igHg7u95CUXJtXzQo8q7twaj1O';
+        // Compare the entered password with the stored hash.
         if (password_verify($submitted_password, $password_hash) && $user) {
             auth_regenerate_session();
             if (in_array($user['role'], ['member', 'admin'], true)) {

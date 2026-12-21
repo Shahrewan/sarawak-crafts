@@ -1,5 +1,6 @@
 <?php
 
+// Handle account removal and related records together.
 function auth_delete_account(int $user_id, string $password): ?string
 {
     if ($password === '' || strlen($password) > 72 || str_contains($password, chr(0))) {

@@ -29,6 +29,7 @@ if (in_array($mode, ['edit', 'delete'], true)) {
 }
 
 if ($is_post) {
+    // Check the category before removing it.
     if ($mode === 'delete') {
         if ((int) $category['product_count'] > 0) {
             $errors[] = 'This category still has products. Move them to another category before deleting it.';

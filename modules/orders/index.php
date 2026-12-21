@@ -31,6 +31,7 @@ $filter = in_array($_GET['status'] ?? '', ADMIN_ORDER_STATUSES, true) ? $_GET['s
 $counts = array_fill_keys(ADMIN_ORDER_STATUSES, 0);
 $limit = 10;
 try {
+    // Count this user's orders by status to calculate the number of pages.
     $count = $pdo->prepare('SELECT order_status, COUNT(*) FROM orders WHERE user_id = ? GROUP BY order_status');
     $count->execute([$uid]);
     $counts = array_replace($counts, $count->fetchAll(PDO::FETCH_KEY_PAIR));
@@ -39,6 +40,7 @@ try {
     $page = min($pages, max(1, (int) ($_GET['page'] ?? 1)));
     $offset = ($page - 1) * $limit;
     $condition = $id ? ' AND o.order_id = ?' : ($filter ? ' AND o.order_status = ?' : '');
+    // Limit the results to the signed-in buyer even when an order ID is supplied.
     $query = $pdo->prepare("SELECT o.*, p.payment_status, p.payment_method, p.paid_at, p.transaction_ref
         FROM orders o LEFT JOIN payments p ON p.order_id = o.order_id WHERE o.user_id = ? $condition
         ORDER BY o.created_at DESC, o.order_id DESC LIMIT $limit OFFSET $offset");

@@ -5,6 +5,7 @@ require_once __DIR__ . "/../modules/auth/auth.php";
 $website_name = "SarawakMart";
 $base_url = rtrim(auth_base_url(), "/") . "/";
 $page_title = $page_title ?? "Home";
+// Use the signed-in account to decide which navigation options to show.
 $account_user = auth_current_user();
 $show_notifications = false;
 if (in_array($account_user['role'] ?? null, ['member', 'admin'], true)) {

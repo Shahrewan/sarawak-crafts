@@ -5,6 +5,7 @@
         return;
     }
 
+    // Show the selected local image before the admin uploads it.
     const image = preview.querySelector('img');
     let objectUrl;
     input.addEventListener('change', function () {

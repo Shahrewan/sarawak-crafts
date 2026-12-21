@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../checkout/place_order.php';
 require_once __DIR__ . '/../admin_dashboard/includes/order_workflow.php';
 
+// Check whether the customer can still pay for this order.
 function customer_can_pay(array $order): bool
 {
     return $order['inventory_state'] === 'not_deducted'
@@ -19,6 +20,7 @@ function customer_can_cancel(array $order): bool
         && in_array($order['inventory_state'], ['not_deducted', 'deducted'], true);
 }
 
+// Check ownership and order status before applying the requested change.
 function customer_order_action(PDO $pdo, int $uid, int $id, string $action): void
 {
     $pdo->beginTransaction();
@@ -59,6 +61,7 @@ function customer_order_action(PDO $pdo, int $uid, int $id, string $action): voi
 }
 
 // The caller holds the order and payment locks. Only the original rows may be purchased.
+// Retry payment on the existing order without creating a second order.
 function checkout_retry(PDO $pdo, array $order): void
 {
     $id = (int) $order['order_id'];

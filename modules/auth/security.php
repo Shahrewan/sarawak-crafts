@@ -5,6 +5,7 @@ require_once __DIR__ . '/password_tools.php';
 $post = auth_form_is_post();
 header('Cache-Control: no-store, private');
 header('Referrer-Policy: no-referrer');
+// Choose the form for the requested account security task.
 $mode = $_GET['mode'] ?? 'change';
 $titles = [
     'change' => 'Change password',
@@ -34,6 +35,7 @@ if ($mode === 'saved') {
         http_response_code(503);
         $errors[] = 'Password updates are temporarily unavailable. Please contact the site administrator.';
     } elseif ($post) {
+        // Count only attempts from this session in the last five minutes.
         $attempts = array_filter($_SESSION['security_attempts'] ?? [], fn($t) => $t > time() - 300);
         $password = auth_post_string('password');
         if (count($attempts) >= 5) {

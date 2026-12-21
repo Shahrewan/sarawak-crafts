@@ -11,6 +11,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
 }
 header('Cache-Control: no-store');
 
+// Check the requested image before sending its contents to the browser.
 $relative = $_GET['file'] ?? '';
 try {
     $image = is_string($relative) ? resolve_product_image($relative) : null;

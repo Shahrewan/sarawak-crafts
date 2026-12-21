@@ -73,6 +73,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Update navbar cart count
+    // Update the cart count in the header without reloading the page.
     function updateNavbarCart(quantity) {
 
         const cartCount =
@@ -85,6 +86,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     // Update order summary
+    // Recalculate the visible totals after the cart changes.
     function updateSummary(data) {
 
         const totalProducts = Number(data.total_products);
@@ -131,6 +133,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Shared AJAX Cart Request
     // ========================================
 
+    // Send a cart change to PHP and use the response to update the page.
     async function sendCartRequest(form, formData, card) {
 
         if (isUpdating) return;
@@ -254,6 +257,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Remove Confirmation
     // ========================================
 
+    // Ask before removing an item from the cart.
     function showRemoveConfirmation(card) {
 
         if (isUpdating || !card || !removeModal) return;

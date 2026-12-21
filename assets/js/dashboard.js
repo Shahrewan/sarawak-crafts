@@ -62,6 +62,7 @@
             categoryChart.update();
             return;
         }
+        // Compare item sales across product categories.
         categoryChart = new Chart(document.getElementById('categoryChart'), {
             type: 'bar',
             data: data,
@@ -106,6 +107,7 @@
             timeChart.update();
             return;
         }
+        // Plot revenue over time for the selected orders.
         timeChart = new Chart(document.getElementById('timeChart'), {
             type: 'line',
             data: data,
@@ -146,6 +148,7 @@
             statusChart.update();
             return;
         }
+        // Show each order status as a share of the total.
         statusChart = new Chart(document.getElementById('statusChart'), {
             type: 'doughnut',
             data: data,
@@ -263,6 +266,7 @@
         setLoading(true);
 
         try {
+            // Request fresh dashboard data when the filters change.
             const response = await fetch(window.dashboardDataEndpoint + '?' + parameters.toString(), {
                 headers: { Accept: 'application/json' },
                 signal: request.signal

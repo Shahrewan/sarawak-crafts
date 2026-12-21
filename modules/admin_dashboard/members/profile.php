@@ -30,6 +30,7 @@ if (!$member) {
 }
 
 if ($is_post) {
+    // Restrict status changes to member accounts.
     $action = auth_post_string('action');
     if (!in_array($action, ['suspend', 'reactivate'], true)) {
         http_response_code(400);

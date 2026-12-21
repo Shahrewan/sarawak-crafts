@@ -1,5 +1,6 @@
 <?php
 
+// Set the page title and stylesheet before loading the shared header.
 $page_title = "About Us";
 $module_css = "about.css";
 

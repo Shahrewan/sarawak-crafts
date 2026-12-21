@@ -9,6 +9,7 @@ checkout_require_schema(auth_db());
 
 $is_post = auth_form_is_post();
 $user_id = (int) $user['user_id'];
+// Read the saved checkout details instead of trusting a total from the browser.
 $preview = $_SESSION['checkout_preview'] ?? null;
 if (($preview['user_id'] ?? null) !== $user_id
     || ($is_post && !hash_equals($preview['token'], auth_post_string('preview_token')))) {
@@ -27,6 +28,7 @@ if (!$items || !$carrier || !$payment || !hash_equals($preview['review'], checko
 
 if ($is_post) {
     try {
+        // Submit the reviewed order to the checkout logic.
         $order_id = checkout_place_order(
             $pdo, $user_id, $preview['delivery'], $preview['carrier'], $preview['payment'], $items, $preview['review'],
             auth_post_string('outcome')

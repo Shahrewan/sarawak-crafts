@@ -6,6 +6,7 @@ function auth_base_url(): string
         ? '/sarawak-crafts/' : '/';
 }
 
+// Start the session so later requests can identify the same visitor.
 function auth_start_session(): void
 {
     if (session_status() === PHP_SESSION_ACTIVE) {
@@ -33,6 +34,7 @@ function auth_db(): PDO
     return $pdo;
 }
 
+// Escape text before displaying it in HTML so it cannot become markup.
 function auth_escape(string $value): string
 {
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
@@ -49,6 +51,7 @@ function auth_csrf_token(): string
     return $_SESSION['csrf_token'] ??= bin2hex(random_bytes(32));
 }
 
+// Compare the submitted token with the session token before accepting a form.
 function auth_assert_csrf(): void
 {
     $token = $_POST['csrf_token'] ?? null;
@@ -77,6 +80,7 @@ function auth_form_is_post(): bool
     exit;
 }
 
+// Give the user a new session ID after a change in login state.
 function auth_regenerate_session(): void
 {
     if (!session_regenerate_id(true)) {
@@ -84,6 +88,7 @@ function auth_regenerate_session(): void
     }
 }
 
+// Check the saved login against the current account and password in the database.
 function auth_current_user(): ?array
 {
     auth_start_session();
@@ -156,6 +161,7 @@ function auth_json_error(int $status, string $message): never
     exit;
 }
 
+// Decide whether the visitor can continue or needs to sign in first.
 function auth_shopper(string $next): array
 {
     $user = auth_current_user();

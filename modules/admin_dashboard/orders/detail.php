@@ -31,6 +31,7 @@ $metadata_revision = static fn(array $row): string => hash('sha256', serialize([
 if ($is_post) {
     try {
         $pdo->beginTransaction();
+        // Lock the order so two admins cannot update the same version.
         $statement = $pdo->prepare('SELECT * FROM orders WHERE order_id = ? FOR UPDATE');
         $statement->execute([$id]);
         $locked = $statement->fetch();
@@ -94,6 +95,7 @@ if ($is_post) {
                 }
             }
             $pdo->prepare('UPDATE orders SET order_status = ? WHERE order_id = ?')->execute([$new_status, $id]);
+            // Notify the buyer, then log the admin who made the change.
             notification_record($pdo, (int) $locked['user_id'], $id, $new_status);
             $pdo->prepare("INSERT INTO audit_logs (admin_id, action_type, target_table, target_id, old_value, new_value)
                 VALUES (?, 'ORDER_STATUS_CHANGE', 'orders', ?, ?, ?)")

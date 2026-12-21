@@ -13,6 +13,7 @@ function auth_merge_guest_cart(PDO $pdo, int $user_id, array $guest_cart): bool
         return false;
     }
 
+    // Process products in a consistent order when merging a guest cart.
     ksort($items, SORT_NUMERIC);
     $pdo->beginTransaction();
     try {

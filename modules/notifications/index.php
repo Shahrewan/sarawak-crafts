@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../auth/auth.php';
 require_once __DIR__ . '/data.php';
 
+// Allow signed-in members and admins to open their own inbox.
 $user = auth_require_role('member', 'admin');
 header('Cache-Control: no-store');
 $is_post = auth_form_is_post();
@@ -15,6 +16,7 @@ $path = 'modules/notifications/index.php';
 $unread = ($_GET['filter'] ?? '') === 'unread';
 $before = filter_var($_GET['before'] ?? '', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: 0;
 
+// Handle read requests using the signed-in user's ID.
 if ($is_post) {
     if (auth_post_string('action') === 'read_all') {
         $pdo->prepare('UPDATE notifications SET read_at = CURRENT_TIMESTAMP WHERE user_id = ? AND read_at IS NULL')

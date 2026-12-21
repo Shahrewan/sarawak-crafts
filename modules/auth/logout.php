@@ -15,6 +15,7 @@ $cookie = session_get_cookie_params();
 unset($cookie['lifetime']);
 $cookie['expires'] = time() - 3600;
 setcookie(session_name(), '', $cookie);
+// Clear the session data so the next visitor cannot use this login.
 $_SESSION = [];
 session_destroy();
 

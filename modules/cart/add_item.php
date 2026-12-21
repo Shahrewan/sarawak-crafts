@@ -6,6 +6,7 @@ function cart_add_item(PDO $pdo, int $user_id, int $product_id, int $quantity): 
         return 'Choose a valid product and quantity.';
     }
     try {
+        // Save the cart and its item changes as one transaction.
         $pdo->beginTransaction();
         $query = $pdo->prepare('SELECT price, stock_quantity, is_available FROM products WHERE product_id = ? FOR UPDATE');
         $query->execute([$product_id]);
@@ -21,6 +22,7 @@ function cart_add_item(PDO $pdo, int $user_id, int $product_id, int $quantity): 
         $query = $pdo->prepare('SELECT cart_item_id, quantity FROM cart_items WHERE cart_id = ? AND product_id = ? ORDER BY cart_item_id FOR UPDATE');
         $query->execute([$cart_id, $product_id]);
         $items = $query->fetchAll();
+        // Include units already in the cart when checking available stock.
         $in_cart = array_sum(array_column($items, 'quantity'));
         if ($quantity > (int) $product['stock_quantity'] - $in_cart) {
             $pdo->rollBack();

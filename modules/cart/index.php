@@ -6,6 +6,7 @@ $module_css = "cart.css";
 require_once __DIR__ . '/../auth/auth.php';
 require_once __DIR__ . '/items.php';
 
+// Identify the shopper before loading cart items.
 $user = auth_shopper('cart');
 $pdo = auth_db();
 $cart_items = cart_member_items($pdo, (int) $user['user_id']);

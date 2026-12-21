@@ -90,10 +90,12 @@ if ($is_post) {
                     $values['price'], $values['is_available'],
                 ];
                 if ($mode === 'add') {
+                    // Create a product when the form has no existing product to update.
                     $pdo->prepare('INSERT INTO products (category_id, product_name, description, price, is_available, stock_quantity, image_path)
                         VALUES (?, ?, ?, ?, ?, ?, ?)')->execute([...$fields, $requested_stock, $new_image ?? '']);
                 } else {
                     $pdo->beginTransaction();
+                    // Lock the existing row before applying edits.
                     $lock = $pdo->prepare('SELECT stock_quantity FROM products WHERE product_id = ? FOR UPDATE');
                     $lock->execute([$posted_id]);
                     $current_stock = $lock->fetchColumn();

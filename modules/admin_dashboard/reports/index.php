@@ -133,6 +133,7 @@ try {
 }
 
 if (($_GET['export'] ?? '') === 'csv' && !$errors) {
+    // Prepare the selected report for download as a CSV file.
     header('Content-Type: text/csv; charset=UTF-8');
     header('Content-Disposition: attachment; filename="sarawakmart-' . $report . '-report.csv"');
     header('X-Content-Type-Options: nosniff');
@@ -143,6 +144,7 @@ if (($_GET['export'] ?? '') === 'csv' && !$errors) {
     fwrite($stream, "\xEF\xBB\xBF");
     fputcsv($stream, $export_headers, ',', '"', '');
     foreach ($export_rows as $row) {
+        // Keep spreadsheet programs from treating text as a formula.
         $safe = array_map(static function ($value) {
             if (is_string($value) && preg_match('/^(?:[\t\r\n]|[\s\x{FEFF}\p{Z}]*[=+@\-＝＋＠－])/u', $value)) {
                 return "'" . $value;

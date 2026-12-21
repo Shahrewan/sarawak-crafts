@@ -7,6 +7,7 @@ $enable_catalog_search = true;
 require_once __DIR__ . '/../auth/auth.php';
 
 // Validate product_id from URL
+// Check admin access before allowing a product preview.
 $is_admin_preview = isset($preview_product_id);
 if ($is_admin_preview) {
     auth_require_role('admin');

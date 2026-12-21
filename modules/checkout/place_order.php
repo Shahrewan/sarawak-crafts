@@ -14,6 +14,7 @@ const CHECKOUT_PAYMENTS = [
     'wallet' => 'E-wallet (simulated)',
 ];
 
+// Format whole sen as a decimal amount, for example 2800 becomes 28.00.
 function checkout_amount(int $cents): string
 {
     return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
@@ -28,6 +29,7 @@ function checkout_subtotal(array $items): int
     return $subtotal;
 }
 
+// Build a fingerprint of the items and prices the shopper reviewed.
 function checkout_review(array $items): string
 {
     $lines = array_map(
@@ -58,6 +60,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
 
     $product_ids = array_unique(array_column($reviewed_items, 'product_id'));
     sort($product_ids, SORT_NUMERIC);
+    // Keep the order, payment and stock changes in one transaction.
     $pdo->beginTransaction();
     try {
         // Match the product-before-cart locking order used by add and guest recovery.
@@ -105,6 +108,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
             $total += $item['line_total'];
         }
         unset($item);
+        // Stop if the cart no longer matches the review page.
         if (!$items || !hash_equals($review, checkout_review($items))) {
             throw new DomainException('Your cart or prices changed. Review the updated checkout before placing your order.');
         }
@@ -123,6 +127,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
             }
         }
         $number = 'SC-' . strtoupper(bin2hex(random_bytes(12)));
+        // Save a copy of the delivery details so later profile edits do not change this order.
         $address = implode("\n", [$delivery['address_line'], $delivery['postcode'] . ' ' . $delivery['city'], $delivery['state']]);
         $pdo->prepare("INSERT INTO orders
             (order_number, user_id, subtotal_amount, shipping_fee, total_amount, order_status,
@@ -143,6 +148,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
                 $order_id, $item['product_id'], $item['price'], $item['quantity'], checkout_amount($item['line_total']),
             ]);
         }
+        // Save unpaid attempts without taking units out of stock.
         if ($outcome !== 'pay') {
             // Bind a deferred attempt to the original cart rows without storing a second cart.
             $reference = deferred_reference($order_id, $items);
@@ -154,6 +160,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
             $pdo->commit();
             return $order_id;
         }
+        // Deduct stock only after the simulated payment succeeds.
         $deduct = $pdo->prepare('UPDATE products SET stock_quantity = stock_quantity - ? WHERE product_id = ?');
         foreach ($product_ids as $id) {
             $deduct->execute([$quantities[$id], $id]);
@@ -163,6 +170,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
             ->execute([$order_id, $payment, 'DUMMY-' . $number]);
         $pdo->prepare("UPDATE orders SET order_status = 'Confirmed', inventory_state = 'deducted' WHERE order_id = ?")
             ->execute([$order_id]);
+        // Save the confirmation for the buyer before clearing the cart and committing.
         notification_record($pdo, $user_id, $order_id, 'Confirmed');
         $pdo->prepare('DELETE FROM cart_items WHERE cart_id = ?')->execute([$cart_id]);
         $pdo->commit();
@@ -175,6 +183,7 @@ function checkout_place_order(PDO $pdo, int $user_id, array $delivery, string $c
     }
 }
 
+// Link an unpaid order to its cart so a repeat submission can be detected.
 function deferred_reference(int $order_id, array $items): string
 {
     return 'OPEN-' . $order_id . '-' . checkout_review($items);

@@ -9,6 +9,7 @@ $user = auth_require_role('member', 'admin');
 $values = $user;
 $errors = [];
 $delete_error = null;
+// Handle account changes only after the form is submitted.
 if ($is_post && auth_post_string('action') === 'delete_account') {
     $delete_error = auth_delete_account((int) $user['user_id'], auth_post_string('current_password'));
     if ($delete_error === null) {

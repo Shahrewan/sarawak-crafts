@@ -4,6 +4,7 @@
 // Supports local development and online hosting.
 
 // On localhost, use XAMPP defaults if the private config is missing or points at a hosted database.
+// Read the database settings for this server separately from the application code.
 $configFile = __DIR__ . '/db.local.php';
 $exampleFile = __DIR__ . '/db.example.php';
 $config = is_file($configFile) ? require $configFile : null;

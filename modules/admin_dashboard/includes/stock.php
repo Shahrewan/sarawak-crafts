@@ -3,6 +3,7 @@
 const ADMIN_LOW_STOCK_THRESHOLD = 5;
 const ADMIN_MAX_STOCK = 2147483647;
 
+// Separate empty stock from low stock of one to five units.
 function admin_stock_status(int $quantity): string
 {
     return match (true) {
@@ -14,6 +15,7 @@ function admin_stock_status(int $quantity): string
 }
 
 // Call inside the transaction that holds the product row lock.
+// Save the stock change and record who made it.
 function admin_update_stock(PDO $pdo, int $admin_id, int $product_id, int $old, int $new): void
 {
     if ($new === $old) {
