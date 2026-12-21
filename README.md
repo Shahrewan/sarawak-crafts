@@ -55,3 +55,9 @@ After an approved deployment, smoke-test the homepage and one product image, gue
 - Checkout requires the inventory and delivery fields in migrations 005 and 006. Admin cancellation restores stock only for orders with verified deducted inventory and an eligible payment state.
 - Sales use completed orders and the date the order was placed. Category reports use current product assignments because historical category snapshots are unavailable.
 - Local database rows and uploaded images are separate from their hosted counterparts.
+
+## Password recovery (008)
+
+Back up an existing database and import database/migrations/008_password_recovery.sql once before deploying PHP. Fresh installs use database/schema.sql alone. Old passwords remain valid. Existing sessions must sign in again.
+
+Members and admins can generate a recovery code in My Profile with their current password. Registration, password changes and resets issue a replacement code. Save it privately before leaving the page. Forgot password requires the account email and this single-use code. Without either the existing password or a previously saved code there is no self-service recovery. Passwords allow spaces and require 15-64 characters within bcrypt's 72-byte limit. The five-attempt cooldown is session-scoped.

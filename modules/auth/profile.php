@@ -76,6 +76,8 @@ require __DIR__ . '/../../includes/header.php';
         <aside class="col-12 col-lg-4" aria-labelledby="account-settings-title">
             <div class="account-panel account-settings">
                 <h2 class="h4 mb-3" id="account-settings-title">Account settings</h2>
+                <a class="btn btn-brand mb-2" href="security.php">Change password</a>
+                <a class="btn btn-outline-dark mb-3" href="security.php?mode=code">Get a new recovery code</a>
                 <form method="post" action="logout.php">
                     <input type="hidden" name="csrf_token" value="<?= auth_csrf_token() ?>">
                     <button class="btn btn-outline-dark" type="submit">Sign Out</button>
