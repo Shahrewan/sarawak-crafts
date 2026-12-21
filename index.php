@@ -13,7 +13,7 @@ $all_avail_stmt = $pdo->prepare("
            p.image_path, p.is_available, p.category_id, c.category_name
     FROM products p
     JOIN categories c ON p.category_id = c.category_id
-    WHERE p.is_available = 1
+    WHERE p.is_available = 1 AND p.stock_quantity > 0
     ORDER BY p.created_at DESC, p.product_id DESC
 ");
 $all_avail_stmt->execute();
