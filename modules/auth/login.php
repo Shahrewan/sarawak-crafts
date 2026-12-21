@@ -82,6 +82,7 @@ if ($is_post) {
                     $_SESSION['cart_message'] = 'Some items could not be added in the requested quantities. Review your cart for current availability.';
                 }
             }
+            $_SESSION['password_stamp'] = hash('sha256', $password_hash);
             $_SESSION['user_id'] = (int) $user['user_id'];
             $_SESSION['full_name'] = $user['full_name'];
             $_SESSION['role'] = $user['role'];
@@ -141,7 +142,10 @@ require __DIR__ . '/../../includes/header.php';
                 </div>
                 <button class="btn btn-brand" type="submit">Sign In</button>
             </form>
-            <p class="mt-3 mb-0"><a href="register.php">Create an account</a></p>
+            <div class="d-flex flex-wrap justify-content-between gap-2 mt-3">
+                <a class="text-brand" href="security.php?mode=forgot">Forgot password?</a>
+                <a href="register.php">Create an account</a>
+            </div>
         </div>
     </div>
 </main>

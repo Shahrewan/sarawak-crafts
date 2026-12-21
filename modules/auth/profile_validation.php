@@ -42,8 +42,9 @@ function auth_validate_profile(array $values): array
     return $errors;
 }
 
+const PASSWORD_GUIDE = 'Use 15 to 64 characters (up to 72 bytes). Try several unrelated words with spaces. Numbers and symbols are optional.';
+
 function auth_valid_new_password(string $password): bool
 {
-    return strlen($password) <= 72 && !str_contains($password, chr(0))
-        && preg_match('/^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[\p{P}\p{S}]).{10,64}$/usD', $password) === 1;
+    return strlen($password) <= 72 && preg_match('/\A(?=.*\S)[^\x00\r\n]{15,64}\z/u', $password) === 1;
 }

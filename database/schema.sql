@@ -1,4 +1,4 @@
--- SarawakMart | fresh install through migration 007
+-- SarawakMart | fresh install through migration 008
 -- Select the target database first. For the local demo use sarawak_crafts_test.
 -- Existing tables are not upgraded by CREATE TABLE IF NOT EXISTS.
 -- For upgrades, back up and apply only missing migrations on a copy first.
@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
     city VARCHAR(50) NOT NULL,
     state VARCHAR(50) NOT NULL,
     password_hash VARCHAR(255) NOT NULL,
+    recovery_code_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
     role ENUM('member', 'admin') NOT NULL DEFAULT 'member',
     status ENUM('active', 'suspended') NOT NULL DEFAULT 'active',
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP

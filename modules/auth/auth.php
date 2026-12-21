@@ -92,19 +92,21 @@ function auth_current_user(): ?array
     }
 
     $statement = auth_db()->prepare(
-        "SELECT user_id, full_name, email, contact_number, address_line, postcode, city, state, role
+        "SELECT user_id, full_name, email, contact_number, address_line, postcode, city, state, role, password_hash
          FROM users WHERE user_id = ? AND status = 'active'"
     );
     $statement->execute([$_SESSION['user_id']]);
     $user = $statement->fetch();
-    if (!$user) {
+    if (!$user || !hash_equals(hash('sha256', $user['password_hash']), $_SESSION['password_stamp'] ?? '')) {
         $_SESSION['login_error'] = 'Your session ended. Sign in with an active account to continue.';
+        unset($_SESSION['password_stamp'], $_SESSION['code_receipt']);
         unset($_SESSION['checkout_preview'], $_SESSION['pending_add'], $_SESSION['login_next']);
         unset($_SESSION['user_id'], $_SESSION['full_name'], $_SESSION['role'], $_SESSION['csrf_token']);
         auth_regenerate_session();
         return null;
     }
 
+    unset($user['password_hash']);
     $_SESSION['full_name'] = $user['full_name'];
     $_SESSION['role'] = $user['role'];
     return $user;
