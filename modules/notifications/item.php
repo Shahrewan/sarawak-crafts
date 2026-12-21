@@ -1,4 +1,5 @@
 <?php
+// Check the display context before rendering one message.
 if (empty($show_notifications) || !isset($notification)) {
     return;
 }

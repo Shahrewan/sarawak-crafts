@@ -1,6 +1,7 @@
 <?php
 if (!isset($products_url, $csrf, $escape)) { http_response_code(404); exit; }
 
+// Read the filters used to narrow the product list.
 $filters = [
     'search' => $read($_GET, 'search'),
     'category' => $read($_GET, 'category'),

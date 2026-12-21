@@ -15,11 +15,13 @@ function auth_recovery_ready(PDO $db): bool
     }
 }
 
+// Generate a recovery code for the account owner to keep.
 function auth_new_code(): string
 {
     return implode('-', str_split(strtoupper(bin2hex(random_bytes(16))), 4));
 }
 
+// Store a hash so the original recovery code is not saved as plain text.
 function auth_code_hash(string $code): string
 {
     return hash('sha256', strtoupper(str_replace(['-', ' '], '', trim($code))));

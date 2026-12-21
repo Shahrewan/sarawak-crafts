@@ -3,6 +3,7 @@
 require_once __DIR__ . '/../auth/auth.php';
 require_once __DIR__ . '/includes/analytics.php';
 
+// Check admin access before displaying any dashboard information.
 $admin_user = auth_require_role('admin');
 $page_title = 'Admin Dashboard';
 $admin_section = 'Dashboard';

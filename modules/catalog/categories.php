@@ -67,6 +67,7 @@ SVG;
     }
 }
 
+// Provide a short description for each category.
 function getCategoryNotes(string $category_name): array {
     $name = strtolower(trim($category_name));
 

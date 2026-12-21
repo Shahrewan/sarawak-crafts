@@ -28,6 +28,7 @@ function admin_analytics_filters(array $input): array
     return $filters;
 }
 
+// Use the order date and status to build the same filters for multiple reports.
 function admin_order_scope(array $filters, bool $completed = false): array
 {
     $conditions = $completed ? ["o.order_status = 'Completed' AND EXISTS (SELECT 1 FROM payments pay WHERE pay.order_id = o.order_id AND pay.payment_status = 'Paid')"] : [];
@@ -54,6 +55,7 @@ function admin_analytics_rows(PDO $pdo, string $sql, array $values = []): array
     return $query->fetchAll();
 }
 
+// Count orders by status and include only paid, completed orders in revenue.
 function admin_order_totals(PDO $pdo, array $filters): array
 {
     [$where, $values] = admin_order_scope($filters);
@@ -76,6 +78,7 @@ function admin_period_sales(PDO $pdo, array $filters, bool $monthly = false): ar
         FROM orders o $where GROUP BY $period ORDER BY period", $values);
 }
 
+// Group sales by product or current category. Item totals exclude shipping.
 function admin_item_sales(PDO $pdo, array $filters, bool $by_category = false, ?int $limit = null): array
 {
     [$where, $values] = admin_order_scope($filters, true);
@@ -91,6 +94,7 @@ function admin_item_sales(PDO $pdo, array $filters, bool $by_category = false, ?
         GROUP BY $id, $name ORDER BY $order_by $limit_sql", $values);
 }
 
+// Count orders in each status for the doughnut chart.
 function admin_order_distribution(PDO $pdo, array $filters): array
 {
     [$where, $values] = admin_order_scope($filters);
@@ -106,6 +110,7 @@ function admin_analytics_orders(PDO $pdo, array $filters, ?int $limit = null): a
         FROM orders o $where ORDER BY o.created_at DESC, o.order_id DESC $limit_sql", $values);
 }
 
+// Show current stock totals independently of the order date filter.
 function admin_inventory_totals(PDO $pdo): array
 {
     return admin_analytics_rows($pdo, 'SELECT COUNT(*) AS products,

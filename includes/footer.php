@@ -1,5 +1,6 @@
 <?php
 // Detect subfolder automatically if $base_url is missing or just "/"
+// Build links that work from both the home page and nested modules.
 $script_dir = str_replace("\\", "/", dirname($_SERVER["SCRIPT_NAME"] ?? "/"));
 $project_prefix = preg_replace("#/(modules|admin|auth|cart|catalog|checkout|includes|config|database).*$#", "", $script_dir);
 $project_prefix = ($project_prefix === "" || $project_prefix === "/") ? "/" : rtrim($project_prefix, "/") . "/";

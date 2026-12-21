@@ -1,5 +1,6 @@
 <?php
 
+// Map each event to the title, message and icon shown to the user.
 const ORDER_NOTIFICATION_TYPES = [
     'Confirmed' => ['Order confirmed', 'Your order has been placed successfully.', 'bag-check'],
     'Processing' => ['Order is being prepared', 'We are getting your items ready for shipment.', 'box-seam'],
@@ -27,6 +28,7 @@ function notification_available(PDO $pdo): bool
     return $available;
 }
 
+// Save the order event for its recipient so it appears in their inbox.
 function notification_record(PDO $pdo, int $user_id, int $order_id, string $event): void
 {
     if (!notification_available($pdo)) {
@@ -36,6 +38,7 @@ function notification_record(PDO $pdo, int $user_id, int $order_id, string $even
         ->execute([$user_id, $order_id, $event]);
 }
 
+// Count only this user's unread messages for the bell badge.
 function notification_unread_count(PDO $pdo, int $user_id): int
 {
     $query = $pdo->prepare('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND read_at IS NULL');
@@ -43,6 +46,7 @@ function notification_unread_count(PDO $pdo, int $user_id): int
     return (int) $query->fetchColumn();
 }
 
+// Fetch a limited set of messages for the preview or inbox.
 function notification_list(PDO $pdo, int $user_id, bool $unread, int $limit, int $before = 0): array
 {
     $sql = 'SELECT n.notification_id, n.event_type, n.created_at, n.read_at, o.order_number

@@ -6,6 +6,7 @@ require_once __DIR__ . '/../auth/auth.php';
 header('Content-Type: application/json');
 
 // Return JSON response
+// Return the result in the format expected by the cart page.
 function cart_response($data)
 {
     echo json_encode($data);

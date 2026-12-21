@@ -19,6 +19,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
     dashboard_json_error(405, 'Method not allowed.');
 }
 
+// Verify permission again because the browser can request this endpoint directly.
 $user = auth_current_user();
 if ($user === null) {
     dashboard_json_error(401, 'Please sign in to access dashboard data.');
@@ -31,6 +32,7 @@ if (array_diff(array_keys($_GET), ['start_date', 'end_date', 'order_status'])) {
 }
 
 try {
+    // Apply the selected filters before returning chart data.
     $filters = admin_analytics_filters($_GET);
     $pdo = auth_db();
     $orders = admin_order_totals($pdo, $filters);

@@ -10,6 +10,7 @@ if (!in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET', 'HEAD'], true)) {
 }
 header('Cache-Control: no-store');
 
+// Load member records for the admin list.
 $pdo = auth_db();
 $base_url = auth_base_url();
 $admin_section = $page_title = 'Members';

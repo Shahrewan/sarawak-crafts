@@ -1,5 +1,6 @@
 <?php
 
+// Read saved quantities together with current product details.
 function cart_member_items(PDO $pdo, int $user_id): array
 {
     $stmt = $pdo->prepare("

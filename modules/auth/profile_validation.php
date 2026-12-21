@@ -15,6 +15,7 @@ function auth_profile_input(): array
     return $values;
 }
 
+// Check the same contact and delivery fields for registration and profile edits.
 function auth_validate_profile(array $values): array
 {
     $errors = [];
@@ -44,6 +45,7 @@ function auth_validate_profile(array $values): array
 
 const PASSWORD_GUIDE = 'Use 15 to 64 characters (up to 72 bytes). Try several unrelated words with spaces. Numbers and symbols are optional.';
 
+// Keep the password rules in one place for all forms.
 function auth_valid_new_password(string $password): bool
 {
     return strlen($password) <= 72 && preg_match('/\A(?=.*\S)[^\x00\r\n]{15,64}\z/u', $password) === 1;

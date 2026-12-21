@@ -6,6 +6,7 @@ const ADMIN_ORDER_STATUSES = [
     'Pending Payment', 'Confirmed', 'Processing', 'Shipped', 'Completed', 'Cancelled', 'Failed',
 ];
 
+// Limit status changes so an order follows the allowed steps.
 function admin_next_order_status(string $current, ?string $payment): ?string
 {
     if ($payment !== 'Paid') {
@@ -38,6 +39,7 @@ function admin_order_cancel_reason(array $order, ?string $payment): ?string
 }
 
 // The caller must hold the order row lock and commit the status with stock.
+// Return deducted units to stock only once when an order is cancelled.
 function admin_restore_order_stock(PDO $pdo, ?int $admin_id, int $order_id): void
 {
     $items = $pdo->prepare('SELECT product_id, quantity FROM order_items

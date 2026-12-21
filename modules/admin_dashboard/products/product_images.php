@@ -64,6 +64,7 @@ function product_image_type(string $path): ?string
     return isset(PRODUCT_IMAGE_TYPES[$mime]) && $image['mime'] === $mime ? $mime : null;
 }
 
+// Resolve the requested image to an allowed file location.
 function resolve_product_image(string $relative): ?array
 {
     if (!preg_match('~^uploads/products/(runtime/)?([a-z0-9][a-z0-9._-]{0,199}\.(?:jpg|jpeg|png|webp))$~iD', $relative, $parts)
@@ -90,6 +91,7 @@ function resolve_product_image(string $relative): ?array
     return ['path' => $path, 'relative' => $relative, 'name' => $parts[2], 'mime' => $mime];
 }
 
+// Validate the upload before storing the product image.
 function store_product_image(?array $file): ?string
 {
     if ($file === null || $file['error'] === UPLOAD_ERR_NO_FILE) {
@@ -116,6 +118,7 @@ function store_product_image(?array $file): ?string
     return PRODUCT_IMAGE_PREFIX . PRODUCT_IMAGE_RUNTIME . $name;
 }
 
+// Remove the new file if the product could not be saved.
 function discard_new_product_image(?string $relative): void
 {
     if ($relative !== null && str_starts_with($relative, PRODUCT_IMAGE_PREFIX . PRODUCT_IMAGE_RUNTIME)) {

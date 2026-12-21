@@ -1,4 +1,5 @@
 <?php
+// Skip the dropdown when notifications are disabled for this visitor.
 if (empty($show_notifications)) {
     return;
 }

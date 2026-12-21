@@ -7,6 +7,7 @@ require_once __DIR__ . '/../auth/auth.php';
 $is_ajax = auth_json_request();
 
 // Return JSON or redirect
+// Tell the page whether the item was removed.
 function remove_response($data, $is_ajax)
 {
     if ($is_ajax)

@@ -10,6 +10,7 @@ if (auth_current_user() !== null) {
 
 $values = [];
 $errors = [];
+// Validate the submitted details before creating an account.
 if ($is_post) {
     $values = auth_profile_input();
     $errors = auth_validate_profile($values);

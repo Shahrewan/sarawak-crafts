@@ -7,6 +7,7 @@ $enable_catalog_search = false;
 require_once __DIR__ . "/../../config/db.php";
 require_once __DIR__ . "/../../includes/header.php";
 
+// Load the categories for the shop filter.
 $cat_stmt = $pdo->prepare("
     SELECT category_id, category_name
     FROM categories
@@ -38,6 +39,7 @@ $conditions = ['p.is_available = 1'];
 $params = [];
 
 if ($search !== "") {
+    // Match the search text using a query parameter.
     $conditions[] = "(p.product_name LIKE :search_name OR p.description LIKE :search_description)";
     $keyword = "%" . $search . "%";
     $params[":search_name"] = $keyword;
@@ -61,6 +63,7 @@ if ($max_price !== null) {
 
 $where_sql = !empty($conditions) ? "WHERE " . implode(" AND ", $conditions) : "";
 
+// Map the selected sort option to a known SQL expression.
 $order_map = [
     "newest" => "p.created_at DESC, p.product_id DESC",
     "price_asc" => "p.price ASC",
@@ -68,6 +71,7 @@ $order_map = [
 ];
 $order_sql = $order_map[$sort] ?? $order_map["newest"];
 
+// Count matching products before limiting the results to one page.
 $count_stmt = $pdo->prepare("
     SELECT COUNT(*)
     FROM products p

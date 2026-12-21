@@ -8,6 +8,7 @@ require_once __DIR__ . "/config/db.php";
 require_once __DIR__ . "/includes/header.php";
 
 // Fetch available products and pick a balanced mix across categories (up to 4)
+// Load available products before choosing recommendations for the home page.
 $all_avail_stmt = $pdo->prepare("
     SELECT p.product_id, p.product_name, p.price, p.stock_quantity,
            p.image_path, p.is_available, p.category_id, c.category_name

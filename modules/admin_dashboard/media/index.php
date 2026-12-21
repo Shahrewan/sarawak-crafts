@@ -9,6 +9,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && empty($_POST)
     http_response_code(413);
     exit('The form exceeds the server upload limit. Choose a smaller image.');
 }
+// Separate file changes from normal browsing.
 $is_post = auth_form_is_post();
 $pdo = auth_db();
 $base_url = auth_base_url();

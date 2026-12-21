@@ -35,6 +35,7 @@ $delivery = array_intersect_key($user, array_flip($fields));
 $carrier_key = array_key_first(CHECKOUT_CARRIERS);
 $payment_key = array_key_first(CHECKOUT_PAYMENTS);
 $errors = [];
+// Keep delivery choices available while the shopper reviews the order.
 $draft = $_SESSION['checkout_preview'] ?? null;
 if (!$is_post && ($draft['user_id'] ?? null) === $user_id) {
     $delivery = $draft['delivery'];

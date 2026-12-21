@@ -11,6 +11,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 $user = auth_current_user();
 auth_assert_csrf();
 
+// Check the product ID and quantity before changing the cart.
 $product_id = filter_var($_POST['product_id'] ?? null, FILTER_VALIDATE_INT, [
     'options' => ['min_range' => 1, 'max_range' => 2147483647],
 ]);
@@ -26,6 +27,7 @@ if ($product_id === false || $quantity === false) {
 $pdo = auth_db();
 $detail = 'modules/catalog/product_detail.php?product_id=' . $product_id;
 
+// Remember the requested item while the guest signs in.
 if (!$user) {
     $_SESSION['pending_add'] = ['product' => $product_id, 'quantity' => $quantity, 'expires' => time() + 900];
     $_SESSION['login_next'] = 'add';
